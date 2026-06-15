@@ -1,0 +1,704 @@
+/**
+ * MES-Springboot 工业风深色主题
+ * 与班组成员定义（team/list.ftl）视觉风格统一
+ * 主色：cyan + green / 底色：近黑 / 玻璃拟态
+ */
+
+/* ========== 顶栏 ==========
+   注意：spLayui.js 的 initBgColor() 会在 <style id="splayui-bg-color"> 里注入
+   ".layui-layout-admin .layui-header{background:#23262e!important;}"，优先级 0,2,0。
+   这里用 html body 前缀把优先级拉到 0,2,2，必然盖过动态注入。
+   同样的处理也用于下面的菜单项。 */
+html body .layui-layout-admin .layui-header {
+    background:
+        radial-gradient(ellipse 1100px 200px at 25% -10%, rgba(0, 212, 255, 0.22) 0%, transparent 70%),
+        radial-gradient(ellipse 900px 200px at 80% 110%, rgba(16, 185, 129, 0.18) 0%, transparent 70%),
+        linear-gradient(180deg, #0d1117 0%, #06080c 100%) !important;
+    border-bottom: 1px solid rgba(0, 212, 255, 0.35) !important;
+    box-shadow:
+        0 1px 0 rgba(0, 212, 255, 0.55) inset,
+        0 0 24px rgba(0, 212, 255, 0.18),
+        0 4px 18px rgba(0, 0, 0, 0.55) !important;
+    position: relative;
+}
+html body .layui-layout-admin .layui-header::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -1px; height: 1px;
+    background: linear-gradient(90deg, transparent 0%, rgba(0, 212, 255, 0.85) 20%, rgba(16, 185, 129, 0.75) 50%, rgba(0, 212, 255, 0.85) 80%, transparent 100%);
+    box-shadow: 0 0 12px rgba(0, 212, 255, 0.6);
+    pointer-events: none;
+}
+
+.layui-header > ul > .layui-nav-item.layui-this,
+.splayui-tool i:hover {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.18), rgba(16, 185, 129, 0.10)) !important;
+    box-shadow: 0 0 14px rgba(0, 212, 255, 0.18) inset !important;
+}
+
+/* ========== 顶部菜单（与左侧菜单风格统一：玻璃拟态 + cyan 渐变 + 圆角发光胶囊） ==========
+   同样用 html body 前缀提升特异性，覆盖 spLayui.js 动态注入的
+   ".layui-header>ul>.layui-nav-item.layui-this{background:...!important;}" */
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item {
+    line-height: 44px !important;
+    height: 44px !important;
+    margin: 8px 4px !important;
+    padding: 0 18px !important;
+    border-radius: 10px !important;
+    border: 1px solid transparent !important;
+    color: #c5d0e6 !important;
+    transition: all 0.25s ease;
+    position: relative;
+    font-size: 13px !important;
+    letter-spacing: 0.3px;
+}
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item > a {
+    padding: 0 !important;
+    line-height: 44px !important;
+    height: 44px !important;
+    color: inherit !important;
+    display: inline-block;
+}
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item > a > i {
+    margin-right: 6px;
+    font-size: 14px;
+    opacity: 0.85;
+}
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item:hover {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.22), rgba(16, 185, 129, 0.14)) !important;
+    color: #ffffff !important;
+    border-color: rgba(0, 212, 255, 0.40) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(0, 212, 255, 0.35),
+        inset 0 -1px 0 rgba(16, 185, 129, 0.25),
+        0 4px 18px -4px rgba(0, 212, 255, 0.45) !important;
+}
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item.layui-this {
+    /* 主体渐变：cyan → teal → cyan 三段过渡，避免单色块感 */
+    background: linear-gradient(135deg,
+        rgba(0, 212, 255, 0.65) 0%,
+        rgba(16, 185, 129, 0.50) 50%,
+        rgba(0, 212, 255, 0.35) 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(0, 212, 255, 0.85) !important;
+    /* 四层阴影：上高光 + 下高光 + 内发光 + 外投影 */
+    box-shadow:
+        inset 0 1px 0 rgba(0, 212, 255, 0.95),
+        inset 0 -1px 0 rgba(16, 185, 129, 0.75),
+        inset 0 0 28px rgba(0, 212, 255, 0.40),
+        0 6px 24px -4px rgba(0, 212, 255, 0.70) !important;
+    font-weight: 600 !important;
+    font-size: 13.5px !important;
+}
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item.layui-this > a { color: #ffffff !important; }
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item.layui-this > a > i { opacity: 1; }
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item.layui-this:after { display: none !important; }
+/* 顶部细高光线（贯穿选中胶囊，呼应整体 cyan 顶边线） */
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item.layui-this::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 18%; right: 18%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.95), transparent);
+    border-radius: 1px;
+    pointer-events: none;
+}
+
+/* 让顶部菜单默认态也有可见的圆角边框（替代 transparent）+ 微弱底色让圆角立刻可见 */
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item {
+    border: 1px solid rgba(0, 212, 255, 0.28) !important;
+    background: rgba(0, 212, 255, 0.04) !important;
+}
+html body .layui-layout-admin .layui-header-menu > .layui-nav-item:hover {
+    border-color: rgba(0, 212, 255, 0.55) !important;
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.22), rgba(16, 185, 129, 0.14)) !important;
+}
+
+/* 让左侧菜单默认态也有可见的圆角边框 */
+.layui-layout-admin .layui-left-menu .layui-nav .layui-nav-item > a,
+.layui-layout-admin .layui-left-menu .layui-nav .layui-nav-child dd > a {
+    border: 1px solid rgba(0, 212, 255, 0.10) !important;
+}
+.layui-layout-admin .layui-left-menu .layui-nav .layui-nav-item > a:hover,
+.layui-layout-admin .layui-left-menu .layui-nav .layui-nav-child dd > a:hover {
+    border-color: rgba(0, 212, 255, 0.40) !important;
+}
+
+/* ========== 页面四角：顶栏 + 主体内容形成"浮动卡片" ========== */
+html body .layui-layout-admin .layui-header {
+    border-top-left-radius: 14px !important;
+    border-top-right-radius: 14px !important;
+    overflow: hidden !important;  /* 关键：让内部 logo/菜单被圆角裁剪 */
+}
+html body .layui-layout-admin .layui-body {
+    background: var(--bg-deep, #050810) !important;
+    border-bottom-left-radius: 14px !important;
+    border-bottom-right-radius: 14px !important;
+}
+html body .layui-layout-admin .layui-logo {
+    border-top-left-radius: 14px !important;
+}
+html body .layui-layout-admin .layui-side.layui-bg-black > div:first-child {
+    border-bottom-left-radius: 14px !important;
+    overflow: hidden !important;
+}
+
+/* ========== 按钮：所有尺寸都圆角 ========== */
+.layui-btn,
+.layui-btn-primary,
+.layui-btn-normal,
+.layui-btn-warm,
+.layui-btn-danger,
+.layui-btn-checked,
+.layui-btn-disabled {
+    border-radius: 8px !important;
+    transition: all 0.2s ease;
+}
+.layui-btn-lg { border-radius: 10px !important; }
+.layui-btn-sm { border-radius: 6px !important; }
+.layui-btn-xs { border-radius: 6px !important; }
+
+/* ========== 输入框 / 文本域 / 下拉 ========== */
+.layui-input,
+.layui-textarea,
+.layui-select,
+input[type="text"]:not([readonly]),
+input[type="search"]:not([readonly]),
+input[type="password"],
+textarea,
+select {
+    border-radius: 6px !important;
+    transition: all 0.2s ease;
+}
+
+/* ========== 表格：容器 + 单元格圆角 ========== */
+.layui-table-view {
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+.layui-table thead tr:first-child th:first-child { border-top-left-radius: 12px !important; }
+.layui-table thead tr:first-child th:last-child  { border-top-right-radius: 12px !important; }
+.layui-table tbody tr:last-child td:first-child { border-bottom-left-radius: 12px !important; }
+.layui-table tbody tr:last-child td:last-child  { border-bottom-right-radius: 12px !important; }
+/* 卡片式表格容器（.table-panel 风格） */
+.table-panel,
+.layui-card,
+.layui-panel {
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+
+/* ========== Tab 选项卡 ========== */
+.layui-tab,
+.layui-tab-card {
+    border-radius: 10px !important;
+    overflow: hidden !important;
+}
+.layui-tab-title li:first-child { border-top-left-radius: 10px !important; }
+.layui-tab-title li:last-child  { border-top-right-radius: 10px !important; }
+#top_tabs_box > .layui-tab-title li:first-child { border-top-left-radius: 0 !important; }
+#top_tabs_box > .layui-tab-title li:last-child  { border-top-right-radius: 0 !important; }
+
+/* ========== 分页 ========== */
+.layui-laypage a,
+.layui-laypage span,
+.layui-laypage input,
+.layui-laypage button {
+    border-radius: 6px !important;
+}
+
+/* ========== 弹窗 / Layer ========== */
+.layui-layer,
+.layui-layer.layui-layer-page,
+.layui-layer.layui-layer-iframe,
+.layui-layer.layui-layer-dialog {
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+.layui-layer .layui-layer-title,
+.layui-layer.layui-layer-page .layui-layer-title,
+.layui-layer.layui-layer-iframe .layui-layer-title {
+    border-top-left-radius: 12px !important;
+    border-top-right-radius: 12px !important;
+}
+
+/* ========== 表单元素 ========== */
+.layui-form-label {
+    border-radius: 6px !important;
+}
+.layui-form-checkbox,
+.layui-form-radio {
+    border-radius: 4px !important;
+}
+.layui-form-select .layui-input {
+    border-radius: 6px !important;
+}
+
+/* ========== 通用卡片/面板/容器 ========== */
+.layui-col-md3,
+.layui-col-md9,
+.search-panel,
+.page-header,
+.splayui-main,
+.splayui-container {
+    /* 仅在显式带边框/背景时圆角（避免误伤透明容器） */
+}
+[class*="layui-bg-"]:not(.layui-bg-black):not(.layui-bg-gray) {
+    border-radius: 10px !important;
+}
+
+/* ========== 顶部 Tab 容器圆角 ========== */
+#top_tabs_box {
+    border-bottom-left-radius: 14px !important;
+    border-bottom-right-radius: 14px !important;
+    overflow: hidden !important;
+}
+
+/* ========== Logo ========== */
+.layui-layout-admin .layui-logo {
+    background: linear-gradient(135deg, #141820 0%, #0a0c10 100%) !important;
+    border-right: 1px solid rgba(168, 178, 192, 0.10) !important;
+    color: #ffffff !important;
+    font-weight: 600;
+    height: 60px !important;
+    line-height: 60px !important;
+    overflow: hidden;
+    transition: all 0.2s !important;
+    position: relative;
+}
+.layui-layout-admin .layui-logo::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 8px; bottom: 8px; width: 2px;
+    background: linear-gradient(180deg, transparent, rgba(0, 212, 255, 0.5), transparent);
+}
+.layui-layout-admin .layui-logo img {
+    display: inline-block;
+    height: 30px;
+    vertical-align: middle;
+    margin-left: 16px;
+}
+.layui-layout-admin .layui-logo h1 {
+    display: inline-block;
+    margin: 0 0 0 12px;
+    color: #e8ecf6;
+    font-weight: 600;
+    font-size: 18px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    vertical-align: middle;
+    letter-spacing: 0.5px;
+    background: linear-gradient(135deg, #00d4ff, #10b981);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.splayui-admin .layui-layout-admin .layui-logo { width: 60px !important; }
+.splayui-admin .layui-layout-admin .layui-logo h1 { display: none; }
+
+/* ========== 左侧栏（玻璃拟态：渐变透明 + 圆弧） ========== */
+.layui-side.layui-bg-black {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    transition: all 0.25s;
+    overflow: visible !important;
+}
+/* 菜单列表容器：渐变透明 + 圆角 + 顶部高光线（.layui-left-menu 是 .layui-bg-black 的孙级元素） */
+.layui-side.layui-bg-black .layui-left-menu {
+    background:
+        linear-gradient(180deg, rgba(15, 24, 40, 0.78) 0%, rgba(10, 14, 22, 0.78) 100%) !important;
+    border: 1px solid rgba(0, 212, 255, 0.18) !important;
+    border-radius: 16px !important;
+    backdrop-filter: blur(20px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    box-shadow:
+        0 1px 0 rgba(0, 212, 255, 0.25) inset,
+        0 -1px 0 rgba(0, 0, 0, 0.30) inset,
+        0 8px 32px -8px rgba(0, 0, 0, 0.45) !important;
+    overflow: hidden !important;
+    position: relative !important;
+    margin: 14px 12px 8px 16px !important;
+}
+.layui-side.layui-bg-black .layui-left-menu::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.5), rgba(16, 185, 129, 0.4), transparent);
+    pointer-events: none;
+    z-index: 2;
+}
+.layui-side.layui-bg-black .layui-left-menu > ul {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 8px 6px !important;
+}
+
+/* ========== 侧边菜单项（统一缩进：所有层级 padding-left 一致） ========== */
+.layui-left-menu .layui-nav .layui-nav-item a,
+.layui-left-menu .layui-nav .layui-nav-child a,
+.layui-left-menu .layui-nav .layui-nav-child dd a {
+    height: 40px;
+    line-height: 40px;
+    padding-left: 16px !important;
+    padding-right: 18px;
+    color: #c5d0e6 !important;
+    transition: all 0.25s ease;
+    border: none !important;
+    border-radius: 10px !important;
+    margin: 2px 6px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+.layui-left-menu .layui-nav .layui-nav-item a:hover:not(.layui-this),
+.layui-left-menu .layui-nav .layui-nav-child a:hover:not(.layui-this),
+.layui-left-menu .layui-nav .layui-nav-child dd a:hover:not(.layui-this) {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.18), rgba(16, 185, 129, 0.10)) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 12px rgba(0, 212, 255, 0.18) inset, 0 4px 12px -4px rgba(0, 212, 255, 0.25) !important;
+    transform: translateX(2px);
+}
+.layui-left-menu .layui-nav .layui-nav-child {
+    background: transparent !important;
+    border-radius: 10px !important;
+    margin: 0 6px !important;
+    padding: 4px 0 !important;
+}
+.layui-left-menu .layui-nav .layui-nav-child .layui-nav-child {
+    background: transparent !important;
+}
+.layui-left-menu .layui-nav .layui-nav-more {
+    right: 18px;
+    border-top-color: #6b7a8a;
+}
+.layui-side.layui-bg-black .layui-left-menu > ul > .layui-nav-item:first-child {
+    border-top: none;
+}
+
+/* 菜单选中态：玻璃渐变 + 圆角 + 内发光
+   注意：实际生效样式由 spLayui.js 的 initBgColor 动态注入到 <style id="splayui-bg-color">
+   （加载顺序在 splayui.css 之后，覆盖力更强）。
+   此处保留一份作为兜底：仅作用于 <a> 元素，让 border-radius 生效；父级 <li>/<dd> 保持透明。 */
+.layui-layout-admin .layui-nav-tree .layui-this,
+.layui-layout-admin .layui-nav-tree .layui-nav-child dd.layui-this { background: transparent !important; }
+.layui-layout-admin .layui-nav-tree .layui-this > a,
+.layui-layout-admin .layui-nav-tree .layui-nav-child dd.layui-this a {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.32), rgba(16, 185, 129, 0.18)) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(0, 212, 255, 0.45) !important;
+    border-radius: 10px !important;
+    box-shadow:
+        0 0 18px rgba(0, 212, 255, 0.20) inset,
+        0 4px 14px -4px rgba(0, 212, 255, 0.35) !important;
+    font-weight: 600 !important;
+}
+
+/* 缩进：所有层级统一对齐，不再做阶梯式缩进（保持视觉对齐） */
+.splayui-all .layui-left-menu .layui-nav .layui-nav-itemed > .layui-nav-child { padding: 4px 0 !important; }
+
+/* 缩放态（侧边栏收起） */
+.splayui-admin .layui-side.layui-bg-black,
+.splayui-admin .layui-left-menu,
+.splayui-admin .layui-left-menu > ul,
+.splayui-admin .layui-left-menu > ul li i { width: 60px !important; }
+.splayui-admin .layui-left-menu > ul li span:first-child { display: none; }
+.splayui-admin .layui-left-menu > ul li span:last-child { float: right; right: 7px; }
+.splayui-admin .layui-left-menu .layui-nav .layui-nav-item a { height: 40px; line-height: 40px; padding-right: 0px !important; }
+
+/* ========== 头部布局 ========== */
+.layui-layout-admin .header {
+    position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+}
+.layui-header-menu, .layui-header { height: 60px !important; }
+.layui-header-menu > .layui-nav-item {
+    color: #c5d0e6 !important;
+    height: 60px !important;
+    line-height: 60px !important;
+}
+.layui-header > .layui-layout-right > .layui-nav-item {
+    height: 60px !important;
+    line-height: 60px !important;
+}
+.layui-header > .layui-layout-right > .layui-nav-item > a {
+    color: #c5d0e6 !important;
+    transition: all 0.2s;
+}
+.layui-header > .layui-layout-right > .layui-nav-item > a:hover {
+    color: #00d4ff !important;
+    background: rgba(0, 212, 255, 0.10) !important;
+}
+.layui-header > .layui-layout-right > .layui-nav-item.layui-this > a {
+    color: #00d4ff !important;
+}
+.layui-header > .layui-layout-right > .layui-nav-item .layui-nav-child {
+    background: #141820 !important;
+    border: 1px solid rgba(168, 178, 192, 0.10) !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5) !important;
+}
+.layui-header > .layui-layout-right > .layui-nav-item .layui-nav-child a {
+    color: #c5d0e6 !important;
+    border: none !important;
+}
+.layui-header > .layui-layout-right > .layui-nav-item .layui-nav-child a:hover {
+    background: rgba(0, 212, 255, 0.10) !important;
+    color: #00d4ff !important;
+}
+
+.layui-layout-left { left: 295px !important; }
+.layui-nav.layui-layout-left.layui-header-menu.mobile.layui-hide-xs {
+    font-weight: 600;
+    transition: all 0.2s;
+}
+.splayui-admin .layui-layout-left.layui-header-menu.layui-hide-xs { left: 155px !important; }
+
+/* ========== 缩放工具 ========== */
+.splayui-tool {
+    position: absolute !important;
+    top: 0; left: 235px;
+    width: 60px; height: 100%;
+    line-height: 60px;
+    text-align: center;
+    color: #ffffff !important;
+    transition: all 0.2s;
+}
+.splayui-admin .splayui-tool { left: 95px !important; }
+.splayui-tool i {
+    display: block;
+    color: #c5d0e6;
+    width: 32px; height: 32px;
+    line-height: 32px;
+    border-radius: 8px;
+    text-align: center;
+    margin-top: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+.splayui-tool i:hover {
+    color: #00d4ff !important;
+    border-color: rgba(0, 212, 255, 0.4) !important;
+    background: rgba(0, 212, 255, 0.10) !important;
+}
+
+/* ========== 顶部 Tab 选项 ========== */
+.layui-tab-title li cite { font-style: normal; padding-left: 5px; }
+
+#top_tabs_box {
+    padding-right: 138px;
+    height: 34px;
+    background: linear-gradient(180deg, #0f1218 0%, #0a0c10 100%) !important;
+    border: none !important;
+    border-bottom: 1px solid rgba(168, 178, 192, 0.10) !important;
+}
+#top_tabs_box > .layui-tab-title { color: #c5d0e6; }
+#top_tabs_box > .layui-tab-title li {
+    border-right: none !important;
+    color: #c5d0e6 !important;
+    font-size: 12.5px !important;
+}
+#top_tabs_box > .layui-tab-title li:hover {
+    color: #00d4ff !important;
+    background: rgba(0, 212, 255, 0.08) !important;
+}
+#top_tabs_box > .layui-tab-title > .layui-this {
+    color: #00d4ff !important;
+    background: linear-gradient(180deg, rgba(0, 212, 255, 0.18), rgba(0, 212, 255, 0.04)) !important;
+    border-bottom: 2px solid #00d4ff !important;
+}
+#top_tabs_box > .layui-tab-title > .layui-this > i:first-child { color: #00d4ff; }
+#top_tabs_box > .layui-tab-title > .layui-this:after { border: none; }
+#top_tabs_box > .layui-tab-title,
+#top_tabs_box > .closeBox { height: 35px !important; }
+#top_tabs_box > .layui-tab-title > li,
+#top_tabs_box > .closeBox > li { line-height: 35px !important; }
+#top_tabs { position: absolute; border-bottom: none; }
+
+#top_tabs_box .layui-tab-close {
+    font-size: 12px !important; width: 14px !important; height: 14px !important; line-height: 16px !important;
+}
+#top_tabs_box .layui-tab-close:hover {
+    border-radius: 50%;
+    background: rgba(239, 68, 68, 0.6);
+    color: #fff;
+}
+
+/* ========== 页面操作下拉 ========== */
+.closeBox {
+    position: absolute;
+    right: 15px;
+    background: #0a0c10 !important;
+    color: #c5d0e6 !important;
+    border: none !important;
+    border-left: 1px solid rgba(168, 178, 192, 0.10) !important;
+    border-bottom: 1px solid rgba(168, 178, 192, 0.10) !important;
+    padding: 0 10px !important;
+}
+.closeBox .layui-nav-item { line-height: 40px; }
+.closeBox .layui-nav-item > a, .closeBox .layui-nav-item > a:hover { color: #c5d0e6 !important; }
+.closeBox .layui-nav-child { top: 40px; background: #141820 !important; border: 1px solid rgba(168, 178, 192, 0.10) !important; }
+.closeBox .layui-nav-child a { color: #c5d0e6 !important; }
+.closeBox .layui-nav-child a:hover { background: rgba(0, 212, 255, 0.10) !important; color: #00d4ff !important; }
+.closeBox .layui-nav-bar { display: none; }
+.closeBox a i.caozuo { font-size: 20px; position: absolute; top: 1px; left: 0; }
+.closeBox a span.layui-nav-more { border-color: #c5d0e6 transparent transparent; }
+.closeBox a span.layui-nav-more.layui-nav-mored { border-color: transparent transparent #c5d0e6; }
+
+/* ========== 底部搜索框（侧边栏） ========== */
+.layui-side .sidebar-search {
+    margin: 0 12px 14px 16px !important;
+    padding: 6px 10px;
+    background:
+        linear-gradient(180deg, rgba(15, 24, 40, 0.78) 0%, rgba(10, 14, 22, 0.78) 100%);
+    border: 1px solid rgba(0, 212, 255, 0.18);
+    border-radius: 12px !important;
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow:
+        0 1px 0 rgba(0, 212, 255, 0.20) inset,
+        0 4px 16px -8px rgba(0, 0, 0, 0.4) !important;
+    position: relative;
+    overflow: hidden;
+}
+.layui-side .sidebar-search::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.4), transparent);
+    pointer-events: none;
+}
+.layui-side .sidebar-search .layui-icon-search {
+    color: #00d4ff !important;
+    margin-top: 4px !important;
+    filter: drop-shadow(0 0 6px rgba(0, 212, 255, 0.4));
+}
+.layui-side .layui-input-search,
+.layui-form > .layui-input-search {
+    background: rgba(20, 32, 48, 0.6) !important;
+    border: 1px solid rgba(0, 212, 255, 0.20) !important;
+    color: #c5d0e6 !important;
+    border-radius: 10px !important;
+    backdrop-filter: blur(8px);
+    transition: all 0.2s ease;
+}
+.layui-side .layui-input-search:focus {
+    border-color: rgba(0, 212, 255, 0.5) !important;
+    background: rgba(20, 32, 48, 0.8) !important;
+    box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+.layui-side .layui-input-search::placeholder { color: #6b7a8a !important; }
+
+/* ========== 内容主体 ========== */
+.layui-layout-admin .layui-body {
+    overflow: hidden;
+    bottom: 0px !important;
+    top: 60px !important;
+    transition: all 0.2s;
+    background: transparent !important;
+}
+.splayui-admin .layui-layout-admin .layui-body { left: 60px !important; }
+
+/* ========== 其它 ========== */
+.layui-tab-item { width: 100% !important; height: 100% !important; }
+.layui-nav-item.layui-this { background-color: transparent !important; }
+.layui-width-height { width: 100%; height: 95%; }
+.layui-tab { margin: 0 0 0 0; z-index: 99999; }
+.text-center { height: 30px !important; line-height: 30px !important; text-align: center !important; }
+.layui-nav { padding: 0 !important; }
+.layui-nav .layui-this:after,
+.layui-nav-bar,
+.layui-nav-tree .layui-nav-itemed:after { width: 0 !important; height: 0 !important; }
+.layui-layout-admin .layui-side { top: 60px !important; }
+.layui-tab-card { box-shadow: 0 0 0 #888888; border-bottom: 0; }
+.clildFrame.layui-tab-content {
+    top: 35px;
+    position: absolute;
+    bottom: 0px;
+    width: 100%;
+    padding: 0;
+}
+
+* { touch-action: pan-y; }
+
+/* ========== 配色方案选择器 ========== */
+.splayui-color .color-title {
+    padding: 10px 0 10px 20px;
+    border-bottom: 1px solid rgba(168, 178, 192, 0.10);
+    margin-bottom: 8px;
+    color: #c5d0e6;
+}
+.splayui-color .color-content { padding: 0 5px 0 5px; }
+.splayui-color .color-content ul { list-style: none; text-align: center; }
+.splayui-color .color-content ul li {
+    position: relative;
+    display: inline-block;
+    vertical-align: top;
+    width: 80px;
+    height: 50px;
+    margin: 0 15px 15px 0;
+    padding: 2px 2px 4px 2px;
+    background-color: #1a2030;
+    cursor: pointer;
+    font-size: 12px;
+    color: #c5d0e6;
+}
+.splayui-color .color-content li.layui-this:after,
+.splayui-color .color-content li:hover:after {
+    width: 100%;
+    height: 100%;
+    padding: 4px;
+    top: -5px;
+    left: -5px;
+    border-color: rgba(0, 212, 255, 0.5);
+    opacity: 1;
+}
+.splayui-color .color-content li:after {
+    content: "";
+    position: absolute;
+    z-index: 20;
+    top: 50%;
+    left: 50%;
+    width: 1px;
+    height: 0;
+    border: 1px solid transparent;
+    transition: all 0.3s;
+    -webkit-transition: all 0.3s;
+    opacity: 0;
+}
+
+/* ========== 手机自适应 ========== */
+@media screen and (max-width: 768px) {
+    #top_tabs_box { border-bottom: 0 !important; }
+    .layui-layout-admin .layui-body .layui-tab-item.layui-show { border-top: 1px solid rgba(168,178,192,0.10); }
+    .splayui-admin .splayui-tool { left: 15px !important; }
+    .splayui-tool i:hover { background-color: transparent !important; }
+    .splayui-all .layui-layout-left.layui-header-menu {
+        transition: all 0.2s;
+        float: right;
+        right: 5px;
+    }
+    .splayui-all .layui-header-menu > .layui-nav-item { float: right; right: 0; }
+    .splayui-admin .layui-layout-left.layui-header-menu { left: 50px !important; transition: all 0.2s; }
+    .layui-layout-admin .layui-nav.layui-layout-right { margin-right: 15px !important; }
+    .layui-layout-admin .layui-nav.layui-layout-right > li:not(.splayui-setting) { width: 40px !important; }
+    .layui-layout-admin .layui-nav.layui-layout-right > li:not(.splayui-setting) a { padding: 0 15px; }
+    .splayui-admin .layui-layout-admin .layui-body { left: 0 !important; }
+    .layui-layout-admin .layui-body .clildFrame.layui-tab-content { top: 0 !important; }
+    .layui-layout-admin .layui-body .clildFrame.layui-tab-content {
+        overflow: scroll;
+        table-layout: fixed;
+        word-wrap: break-word;
+        word-break: break-all;
+        -webkit-overflow-scrolling: touch !important;
+    }
+    .splayui-all .layui-nav.layui-layout-right,
+    .splayui-admin .layui-layout-admin .layui-logo,
+    .splayui-admin .layui-side.layui-bg-black,
+    .splayui-admin .layui-left-menu,
+    .layui-layout-admin .layui-body #top_tabs,
+    .layui-layout-admin .layui-body .layui-nav.closeBox {
+        transition: all 0.2s;
+        display: none;
+    }
+}

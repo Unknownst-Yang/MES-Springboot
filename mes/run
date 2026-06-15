@@ -1,0 +1,14 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  0.229 s
+[INFO] Finished at: 2026-06-09T15:28:59+08:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Could not find goal '' in plugin org.springframework.boot:spring-boot-maven-plugin:2.1.7.RELEASE among available goals build-info, help, repackage, run, start, stop -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoNotFoundException

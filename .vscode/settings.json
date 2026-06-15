@@ -1,0 +1,8 @@
+{
+    "java.compile.nullAnalysis.mode": "automatic",
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "claude-code.apiKey": "sk-cp-gjDcApkmQyHTEL4X3eWxLz7Bmr22d1ByVpYuuZHKtrvma5yw3-rrSGACZtLkwy9txjc0Ga_xfxaSSEwPIUGnlNpY3zEmUgqD00-iRz_jxlISgcw1gEarieA",
+    "claude-code.baseUrl": "https://api.minimaxi.com/anthropic",
+    "claude-code.model": "MiniMax-M2.7",
+    "git.ignoreLimitWarning": true
+}

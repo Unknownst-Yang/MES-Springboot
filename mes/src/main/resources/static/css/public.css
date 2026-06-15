@@ -1,0 +1,632 @@
+html {
+    background-color: #050607 !important;
+}
+
+body {
+    margin: 0 0 0 0;
+    background: #050607 !important;
+}
+
+.splayui-container {
+    border: none !important;
+    border-radius: 0;
+    background-color: transparent !important;
+    background: transparent !important;
+}
+
+.splayui-main {
+    margin: 10px 10px 10px 10px;
+    background: transparent !important;
+}
+
+/**必填红点 */
+.splayui-form .layui-form-item .sp-required:after {
+    content: "*";
+    color: red;
+    position: absolute;
+    margin-left: 4px;
+    font-weight: bold;
+    line-height: 1.8em;
+    top: 6px;
+    right: 5px;
+}
+
+.splayui-form .layui-form-item > .layui-form-label {
+    /*width: 120px !important;*/
+}
+
+.splayui-form > .layui-form-item > .layui-input-block {
+    margin-left: 150px !important;
+}
+
+.splayui-form .layui-form-item > .layui-input-block > tip {
+    display: inline-block;
+    margin-top: 10px;
+    line-height: 10px;
+    font-size: 10px;
+    color: #a29c9c;
+}
+
+.box-between {
+    display: -webkit-box;
+    display: -webkit-flex;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-pack: justify;
+    -webkit-justify-content: space-between;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+    margin-top: 5px;
+    margin-bottom: 3px;
+}
+
+.box-between .box-between-item {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+}
+
+/* =====================================================================
+   全局深色主题边框覆盖（统一移除白色外框线）
+
+   【核心原理 + 改法】
+   1. 把 html/body/.splayui-container 这些根级元素的浅色底全部改深色
+   2. 把 --border-subtle 变量源头改成透明
+   3. 用通配符 * 兜底干掉 layui.css 内部所有 .layui-tab / .layui-card /
+      .layui-form / .layui-panel / .layui-elem-field 等的 hardcoded 白边
+   4. 显式恢复需要保留的 cyan 边框（按钮/徽标/状态等）
+   ===================================================================== */
+
+html {
+    background-color: #050607 !important;
+}
+
+body {
+    margin: 0;
+    background: #050607 !important;
+}
+
+.splayui-container {
+    border: none !important;
+    border-radius: 0;
+    background: transparent !important;
+    background-color: transparent !important;
+}
+
+.splayui-main {
+    margin: 10px 10px 10px 10px;
+    background: transparent !important;
+}
+
+/* 变量源头 */
+:root, html, body {
+    --border-subtle: transparent !important;
+    --border-active: rgba(0, 212, 255, 0.4);
+}
+
+/* 兜底：用 body * 提升特异性，覆盖 layui.css 内置的 hardcoded 边框 */
+body * {
+    border-color: transparent !important;
+}
+
+/* 显式恢复：LayUI/页面的彩色边框（按钮/徽标/状态） */
+.layui-btn,
+.btn-cyan,
+.btn-red,
+.btn-ghost,
+.pb-btn,
+.pd-btn,
+.pr-btn,
+.pc-btn,
+.action-btn,
+.layui-laypage a,
+.layui-laypage span,
+.layui-laypage button,
+.layui-laypage input,
+.layui-badge,
+.layui-badge-rim,
+.layui-badge-dot,
+.type-badge,
+.pb-tag,
+.pb-node-type,
+.pd-pill,
+.pc-state-tag,
+.pr-step,
+.row-action,
+.loc-cell,
+.layui-form-checkbox,
+.layui-form-switch,
+.layui-form-onswitch,
+.layui-colorpicker-main,
+.layui-colorpicker-trigger-span,
+.layui-colorpicker-side-slider,
+.layui-colorpicker-alpha-slider,
+.layui-colorpicker-basis-cursor,
+.layui-colorpicker-pre,
+.layui-form-select .layui-input,
+.layui-form-select dl,
+.layui-input,
+.layui-textarea,
+.layui-select,
+input[type="text"],
+input[type="search"],
+input[type="number"],
+input[type="email"],
+input[type="password"],
+input[type="file"],
+select,
+textarea {
+    border-color: inherit !important;
+}
+
+/* 各页面面板/卡片：用暗色阴影替代可视边 */
+.page-header,
+.search-panel,
+.table-panel,
+.wh-list-panel,
+.wh-detail-panel,
+.wh-management,
+.panel-header,
+.detail-header,
+.detail-content,
+.dashboard-header,
+.inventory-dashboard,
+.stat-card,
+.spec-cell,
+.spec-grid,
+.wh-item,
+.loc-cell,
+.location-card,
+.pb-panel,
+.pb-bom-card,
+.pb-bom-list,
+.pb-tree-card,
+.pb-tree-toolbar,
+.pb-tag,
+.pb-node-type,
+.pd-card,
+.pd-list-item,
+.pd-pill,
+.pr-card,
+.pr-step,
+.pr-content,
+.pc-card,
+.pc-content,
+.pc-state-tag,
+.pq-panel,
+.pq-bom-card,
+.pq-bom-list,
+.pq-tree-card,
+.pq-btn,
+.pv-card,
+.pv-panels,
+.pv-panel-content,
+.pv-page,
+.pe-card,
+.pe-panel-content,
+.pe-panels,
+.pe-page,
+.action-btn,
+.image-url-input,
+.layui-tab,
+.layui-tab-card,
+.layui-card,
+.layui-panel,
+.layui-elem-field,
+.layui-form,
+.layui-form-pane,
+.layui-form-item,
+.layui-form-select,
+.layui-quote,
+.layui-elem-quote {
+    border: 1px solid transparent !important;
+    box-shadow:
+        0 0 0 1px rgba(20, 24, 32, 0.95),
+        0 4px 20px -4px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 兜底：所有以 .pb- / .pc- / .pd- / .pe- / .pq- / .pr- / .pv- / .wh- 开头的类
+   （涵盖各模块的 panel/card/list/tree 容器，未来新增同类也自动生效） */
+[class*="pb-"],
+[class*="pc-"],
+[class*="pd-"],
+[class*="pe-"],
+[class*="pq-"],
+[class*="pr-"],
+[class*="pv-"],
+[class*="wh-"] {
+    border: 1px solid transparent !important;
+    box-shadow:
+        0 0 0 1px rgba(20, 24, 32, 0.95),
+        0 4px 20px -4px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 卡片 hover 状态 */
+.stat-card:hover,
+.spec-cell:hover,
+.wh-item:hover,
+.loc-cell:hover,
+.location-card:hover,
+.pb-bom-card:hover,
+.pd-card:hover,
+.pr-card:hover,
+.pc-card:hover {
+    box-shadow:
+        0 0 0 1px rgba(0, 212, 255, 0.45),
+        0 4px 14px -4px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* active 状态 */
+.wh-item.active,
+.pb-bom-card.active,
+.pd-card.active {
+    box-shadow:
+        0 0 0 1px rgba(0, 212, 255, 0.55),
+        0 0 24px -6px rgba(0, 212, 255, 0.4) !important;
+}
+
+/* LayUI 表格/弹窗容器内部所有白边清除 */
+.layui-table-view,
+.layui-table-box,
+.layui-table-header,
+.layui-table-body,
+.layui-table-main,
+.layui-table-page,
+.layui-table-tool,
+.layui-table-tool-temp,
+.layui-table-tool-self,
+.layui-tab-title,
+.layui-tab-content,
+.layui-tab-item,
+.layui-card-header,
+.layui-card-body,
+.layui-layer,
+.layui-layer.layui-layer-page,
+.layui-layer.layui-layer-iframe,
+.layui-layer.layui-layer-dialog {
+    border: none !important;
+}
+
+/* =====================================================================
+   treeTable 插件白边框（ew-tree-table-border 是插件自己放的四条 1px div）
+   ===================================================================== */
+.ew-tree-table .ew-tree-table-border,
+.ew-tree-table > .ew-tree-table-group > .ew-tree-table-border {
+    background-color: transparent !important;
+}
+.ew-tree-table > .ew-tree-table-group > .ew-tree-table-head {
+    background: rgba(0, 212, 255, 0.06) !important;
+}
+
+/* 表格头部、页脚、内部分隔线弱化 */
+.layui-table thead th,
+.layui-table tbody td,
+.layui-table-tool,
+.layui-table-tool-temp,
+.layui-table-page,
+.layui-tab-title,
+.layui-card-header {
+    border-color: rgba(168, 178, 192, 0.06) !important;
+}
+
+/* 弹窗标题底色与描边 */
+.layui-layer .layui-layer-title,
+.layui-layer.layui-layer-page .layui-layer-title,
+.layui-layer.layui-layer-iframe .layui-layer-title {
+    border-bottom: 1px solid rgba(0, 212, 255, 0.25) !important;
+}
+
+/* =====================================================================
+   LayUI 弹窗完整深色玻璃主题（所有页面的弹出层都生效）
+   包含：layer-page / layer-dialog / layer-iframe / layer-tips / layer-photos
+   ===================================================================== */
+
+/* 主容器：玻璃面板 + 圆角 + cyan 描边 */
+.layui-layer,
+.layui-layer.layui-layer-page,
+.layui-layer.layui-layer-dialog,
+.layui-layer.layui-layer-iframe,
+.layui-layer.layui-layer-tips,
+.layui-layer.layui-layer-photos {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+.layui-layer.layui-layer-page .layui-layer-content,
+.layui-layer.layui-layer-dialog .layui-layer-content,
+.layui-layer.layui-layer-iframe .layui-layer-content,
+.layui-layer .layui-layer-content {
+    background: linear-gradient(180deg, rgba(15, 24, 40, 0.96), rgba(10, 18, 32, 0.96)) !important;
+    background-color: transparent !important;
+    color: #e8ecf6 !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+    box-shadow:
+        0 1px 0 rgba(255,255,255,0.06) inset,
+        0 0 0 1px rgba(0, 212, 255, 0.18),
+        0 20px 50px rgba(0, 0, 0, 0.6) !important;
+}
+/ iframe 体 */
+.layui-layer.layui-layer-iframe .layui-layer-content {
+    background: #050810 !important;
+}
+
+/* 弹窗标题栏：深色玻璃 + cyan 底边 */
+.layui-layer .layui-layer-title {
+    background: rgba(20, 32, 48, 0.6) !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    border: none !important;
+    border-bottom: 1px solid rgba(0, 212, 255, 0.25) !important;
+    padding: 14px 20px !important;
+    height: auto !important;
+    line-height: normal !important;
+    border-radius: 14px 14px 0 0 !important;
+}
+.layui-layer.layui-layer-dialog .layui-layer-title {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(168, 178, 192, 0.15) !important;
+}
+
+/* 弹窗底部按钮栏：深色玻璃 */
+.layui-layer .layui-layer-btn,
+.layui-layer.layui-layer-page .layui-layer-btn,
+.layui-layer.layui-layer-dialog .layui-layer-btn {
+    background: rgba(15, 24, 40, 0.95) !important;
+    border-top: 1px solid rgba(168, 178, 192, 0.12) !important;
+    padding: 14px 20px !important;
+    text-align: right !important;
+    border-radius: 0 0 14px 14px !important;
+}
+
+/* 弹窗按钮：cyan 主按钮 + 灰色次按钮 */
+.layui-layer .layui-layer-btn a,
+.layui-layer.layui-layer-page .layui-layer-btn a,
+.layui-layer.layui-layer-dialog .layui-layer-btn a {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.25), rgba(16, 185, 129, 0.18)) !important;
+    border: 1px solid rgba(0, 212, 255, 0.5) !important;
+    color: #00d4ff !important;
+    border-radius: 10px !important;
+    height: 36px !important;
+    line-height: 34px !important;
+    padding: 0 22px !important;
+    margin: 0 0 0 10px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    text-align: center !important;
+    transition: all 0.2s ease !important;
+}
+.layui-layer .layui-layer-btn a:hover {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.4), rgba(16, 185, 129, 0.28)) !important;
+    border-color: rgba(0, 212, 255, 0.8) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 14px rgba(0, 212, 255, 0.35) !important;
+}
+/* 次按钮（取消/btn1） */
+.layui-layer .layui-layer-btn .layui-layer-btn1,
+.layui-layer.layui-layer-page .layui-layer-btn .layui-layer-btn1 {
+    background: rgba(107, 122, 138, 0.15) !important;
+    border: 1px solid rgba(107, 122, 138, 0.35) !important;
+    color: #c5d0e6 !important;
+}
+.layui-layer .layui-layer-btn .layui-layer-btn1:hover {
+    background: rgba(107, 122, 138, 0.25) !important;
+    border-color: rgba(107, 122, 138, 0.6) !important;
+    color: #ffffff !important;
+}
+
+/* 关闭按钮 */
+.layui-layer .layui-layer-close,
+.layui-layer.layui-layer-page .layui-layer-close {
+    background: transparent !important;
+    color: #a8b2c0 !important;
+    border: none !important;
+    top: 14px !important;
+    right: 18px !important;
+    transition: all 0.2s;
+}
+.layui-layer .layui-layer-close:hover {
+    color: #ff7a8e !important;
+}
+
+/* 弹窗内表单样式 */
+.layui-layer .layui-form-item { margin-bottom: 18px; }
+.layui-layer .layui-form-label {
+    color: #c5d0e6 !important;
+    font-size: 13px;
+    font-weight: 500;
+}
+.layui-layer .layui-input,
+.layui-layer .layui-textarea,
+.layui-layer input[type="text"],
+.layui-layer input[type="number"],
+.layui-layer input[type="email"],
+.layui-layer input[type="password"],
+.layui-layer select {
+    background: rgba(26, 32, 48, 0.6) !important;
+    border: 1px solid rgba(168, 178, 192, 0.18) !important;
+    color: #ffffff !important;
+    border-radius: 8px !important;
+    transition: all 0.2s ease;
+}
+.layui-layer .layui-input:focus,
+.layui-layer .layui-textarea:focus,
+.layui-layer input:focus,
+.layui-layer select:focus {
+    border-color: rgba(0, 212, 255, 0.5) !important;
+    box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.14) !important;
+    background: rgba(26, 32, 48, 0.85) !important;
+}
+.layui-layer .layui-input::placeholder,
+.layui-layer .layui-textarea::placeholder,
+.layui-layer input::placeholder {
+    color: #6f7d99 !important;
+}
+
+/* 弹窗内必填红点也调一下 */
+.layui-layer .splayui-form .layui-form-item .sp-required:after {
+    color: #ff7a8e;
+}
+.layui-layer .layui-form-danger {
+    border-color: #ff7a8e !important;
+}
+.layui-layer .layui-form-danger:focus {
+    box-shadow: 0 0 0 3px rgba(255, 122, 142, 0.18) !important;
+}
+
+/* 弹窗内 checkbox/radio 也用主题色 */
+.layui-layer .layui-form-checkbox[lay-skin="primary"] span {
+    background: rgba(20, 32, 48, 0.6) !important;
+    border: 1px solid rgba(168, 178, 192, 0.3) !important;
+}
+.layui-layer .layui-form-checked[lay-skin="primary"] span {
+    background: #00d4ff !important;
+    border-color: #00d4ff !important;
+}
+.layui-layer .layui-form-checked[lay-skin="primary"] + div {
+    color: #c5d0e6 !important;
+}
+
+/* =====================================================================
+   全局表单深色玻璃主题（包含 iframe 内的 addOrUpdate 表单）
+   不带 .layui-layer 前缀，确保 iframe 内表单也生效
+   ===================================================================== */
+body .layui-form-item { margin-bottom: 18px; }
+
+body .layui-form-label {
+    color: #00d4ff !important;       /* cyan 主题色标签 */
+    font-size: 13px;
+    font-weight: 500;
+    text-shadow: 0 0 12px rgba(0, 212, 255, 0.25);
+}
+
+body .layui-input,
+body .layui-textarea,
+body .layui-select,
+body input[type="text"],
+body input[type="number"],
+body input[type="email"],
+body input[type="password"],
+body input[type="search"],
+body select,
+body textarea {
+    background: rgba(20, 32, 48, 0.7) !important;
+    background-color: rgba(20, 32, 48, 0.7) !important;
+    border: 1px solid rgba(0, 212, 255, 0.20) !important;
+    color: #ffffff !important;
+    border-radius: 8px !important;
+    transition: all 0.2s ease;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.3) !important;
+}
+
+body .layui-input:focus,
+body .layui-textarea:focus,
+body .layui-select:focus,
+body input:focus,
+body select:focus,
+body textarea:focus {
+    border-color: rgba(0, 212, 255, 0.5) !important;
+    box-shadow:
+        0 0 0 3px rgba(0, 212, 255, 0.14),
+        inset 0 1px 2px rgba(0,0,0,0.3) !important;
+    background: rgba(20, 32, 48, 0.85) !important;
+}
+
+body .layui-input::placeholder,
+body .layui-textarea::placeholder,
+body input::placeholder,
+body textarea::placeholder {
+    color: #6f7d99 !important;
+}
+
+/* select 下拉箭头颜色 */
+body .layui-form-select .layui-edge {
+    border-top-color: #6f7d99;
+}
+body .layui-form-select .layui-input:hover,
+body .layui-form-select .layui-select-title:hover {
+    border-color: rgba(0, 212, 255, 0.4) !important;
+}
+
+/* 必填红点 */
+body .sp-required:after {
+    color: #ff7a8e !important;
+}
+
+/* 表单验证危险态 */
+body .layui-form-danger,
+body .layui-form-danger:focus {
+    border-color: #ff7a8e !important;
+}
+body .layui-form-danger:focus {
+    box-shadow: 0 0 0 3px rgba(255, 122, 142, 0.18) !important;
+}
+
+/* checkbox / radio 在所有场景下都用主题色 */
+body .layui-form-checkbox[lay-skin="primary"] span,
+body .layui-form-switch {
+    background: rgba(20, 32, 48, 0.7) !important;
+    border: 1px solid rgba(168, 178, 192, 0.3) !important;
+}
+body .layui-form-checked[lay-skin="primary"] span {
+    background: #00d4ff !important;
+    border-color: #00d4ff !important;
+}
+body .layui-form-onswitch {
+    background: linear-gradient(135deg, #00d4ff, #10b981) !important;
+    border-color: rgba(0, 212, 255, 0.6) !important;
+}
+body .layui-form-checkbox + div,
+body .layui-form-switch + div {
+    color: #c5d0e6 !important;
+}
+
+/* =====================================================================
+   全局滚动条（深色玻璃 + cyan→teal 渐变）
+   适用于：主页面、iframe 内的 addOrUpdate 表单、所有弹窗
+   ===================================================================== */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+}
+::-webkit-scrollbar-track {
+    background: rgba(10, 18, 32, 0.5);
+    border-radius: 5px;
+}
+::-webkit-scrollbar-thumb {
+    /* 渐变滚动条：cyan→teal 渐变，跟主题色统一 */
+    background: linear-gradient(180deg, rgba(0, 212, 255, 0.55), rgba(16, 185, 129, 0.45)) !important;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    transition: all 0.25s ease;
+    box-shadow: 0 0 6px rgba(0, 212, 255, 0.25);
+}
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(0, 212, 255, 0.85), rgba(16, 185, 129, 0.75)) !important;
+    background-clip: padding-box;
+    box-shadow: 0 0 12px rgba(0, 212, 255, 0.55);
+}
+::-webkit-scrollbar-thumb:active {
+    background: linear-gradient(180deg, #00d4ff, #10b981) !important;
+    background-clip: padding-box;
+}
+::-webkit-scrollbar-corner {
+    background: rgba(10, 18, 32, 0.5);
+}
+
+/* 弹窗 / iframe 内滚动条 */
+.layui-layer-content ::-webkit-scrollbar-thumb,
+.layui-tab-item ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(0, 212, 255, 0.55), rgba(16, 185, 129, 0.45)) !important;
+    background-clip: padding-box;
+}
+
+/* Firefox 兼容 */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 212, 255, 0.55) rgba(10, 18, 32, 0.5);
+}
