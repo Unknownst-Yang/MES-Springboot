@@ -1,0 +1,265 @@
+/* ===================================================================
+ *  splayToast.css  ——  主题化提示组件（玻璃质感 / 圆角 / 主题色）
+ *  与项目 cyan + teal + blue 主题完全统一
+ * =================================================================== */
+
+:root {
+    --sp-bg-deep: #050810;
+    --sp-bg-card: rgba(15, 24, 40, 0.92);
+    --sp-bg-elevated: rgba(20, 32, 48, 0.65);
+    --sp-cyan: #00d4ff;
+    --sp-teal: #10b981;
+    --sp-blue: #3b82f6;
+    --sp-red: #ff7a8e;
+    --sp-yellow: #fbbd23;
+    --sp-text: #ffffff;
+    --sp-text-2: #c5d0e6;
+    --sp-text-3: #6f7d99;
+    --sp-border: rgba(0, 212, 255, 0.25);
+}
+
+/* 遮罩层 */
+.sp-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 20, 0.65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: spFadeIn 0.2s ease;
+}
+
+@keyframes spFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* 弹窗主体 */
+.sp-modal {
+    position: relative;
+    width: 92%;
+    max-width: 420px;
+    background: linear-gradient(160deg, rgba(15, 24, 40, 0.96), rgba(10, 18, 32, 0.96));
+    border: 1px solid var(--sp-border);
+    border-radius: 16px;
+    color: var(--sp-text);
+    box-shadow:
+        0 0 0 1px rgba(20, 24, 32, 0.95),
+        0 30px 80px -20px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+    animation: spSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes spSlideUp {
+    from { transform: translateY(20px) scale(0.96); opacity: 0; }
+    to   { transform: translateY(0)    scale(1);    opacity: 1; }
+}
+
+/* 顶部高光线 */
+.sp-modal::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.5), rgba(16, 185, 129, 0.4), transparent);
+}
+
+/* 头部 */
+.sp-modal-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 22px 14px;
+}
+
+.sp-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    background: rgba(0, 212, 255, 0.12);
+    border: 1px solid rgba(0, 212, 255, 0.35);
+    color: var(--sp-cyan);
+    box-shadow: 0 0 16px rgba(0, 212, 255, 0.3) inset;
+}
+
+.sp-icon.success {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: var(--sp-teal);
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.3) inset;
+}
+.sp-icon.error {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: var(--sp-red);
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.3) inset;
+}
+.sp-icon.warning {
+    background: rgba(251, 189, 35, 0.15);
+    border-color: rgba(251, 189, 35, 0.4);
+    color: var(--sp-yellow);
+    box-shadow: 0 0 16px rgba(251, 189, 35, 0.3) inset;
+}
+.sp-icon.info {
+    background: rgba(59, 130, 246, 0.15);
+    border-color: rgba(59, 130, 246, 0.4);
+    color: var(--sp-blue);
+    box-shadow: 0 0 16px rgba(59, 130, 246, 0.3) inset;
+}
+
+.sp-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--sp-text);
+}
+
+.sp-title.tip-success { color: var(--sp-teal); }
+.sp-title.tip-error   { color: var(--sp-red); }
+.sp-title.tip-warning { color: var(--sp-yellow); }
+.sp-title.tip-info    { color: var(--sp-blue); }
+
+/* 内容区 */
+.sp-modal-body {
+    padding: 0 22px 18px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--sp-text-2);
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+/* 底部按钮区 */
+.sp-modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 22px 20px;
+    border-top: 1px solid rgba(0, 212, 255, 0.10);
+}
+
+.sp-btn {
+    min-width: 80px;
+    padding: 8px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    border: 1px solid rgba(0, 212, 255, 0.25);
+    background: rgba(20, 32, 48, 0.6);
+    color: var(--sp-text-2);
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.sp-btn:hover {
+    background: rgba(0, 212, 255, 0.10);
+    border-color: rgba(0, 212, 255, 0.5);
+    color: var(--sp-text);
+    transform: translateY(-1px);
+}
+
+.sp-btn.sp-btn-primary {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.32), rgba(16, 185, 129, 0.22));
+    border-color: rgba(0, 212, 255, 0.55);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(0, 212, 255, 0.25);
+}
+
+.sp-btn.sp-btn-primary:hover {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.45), rgba(16, 185, 129, 0.30));
+    box-shadow: 0 0 18px rgba(0, 212, 255, 0.4);
+    color: #ffffff;
+}
+
+.sp-btn.sp-btn-danger {
+    background: rgba(239, 68, 68, 0.10);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: var(--sp-red);
+}
+.sp-btn.sp-btn-danger:hover {
+    background: rgba(239, 68, 68, 0.22);
+    color: #ffffff;
+}
+
+/* 关闭小叉 */
+.sp-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--sp-text-3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+.sp-close:hover {
+    background: rgba(0, 212, 255, 0.10);
+    border-color: var(--sp-border);
+    color: var(--sp-text);
+}
+
+/* ====== 轻量 Toast（顶部居中，自动消失） ====== */
+.sp-toast-container {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.sp-toast {
+    min-width: 240px;
+    max-width: 480px;
+    padding: 12px 18px 12px 14px;
+    background: linear-gradient(160deg, rgba(15, 24, 40, 0.96), rgba(10, 18, 32, 0.96));
+    border: 1px solid var(--sp-border);
+    border-radius: 12px;
+    color: var(--sp-text);
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 28px -8px rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+    animation: spToastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    backdrop-filter: blur(10px);
+}
+
+.sp-toast.leaving {
+    animation: spToastOut 0.25s ease forwards;
+}
+
+@keyframes spToastIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to   { transform: translateY(0);     opacity: 1; }
+}
+@keyframes spToastOut {
+    to { transform: translateY(-20px); opacity: 0; }
+}
+
+.sp-toast .sp-icon {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+}

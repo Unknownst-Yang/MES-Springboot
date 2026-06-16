@@ -1142,8 +1142,9 @@
             var payload;
             if (isEdit) {
                 // 复制原对象，再覆盖可编辑字段，避免后端把状态/库存/物料字段清空
+                // id 是字符串（UUID 风格），原样传回去，不要 parseInt
                 payload = $.extend({}, currentDetailLocation, {
-                    id:           parseInt(id, 10),
+                    id:           id,
                     locationName: name,
                     locationType: type,
                     areaCode:     area,

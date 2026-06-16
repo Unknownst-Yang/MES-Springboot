@@ -43,4 +43,19 @@ public class SpStorageLocationServiceImpl extends ServiceImpl<SpStorageLocationM
                    .eq("is_deleted", "01");
         return this.list(queryWrapper);
     }
+
+    @Override
+    public boolean existsByLocationCode(String locationCode, String excludeId) {
+        if (locationCode == null || locationCode.trim().isEmpty()) {
+            return false;
+        }
+        QueryWrapper<SpStorageLocation> queryWrapper = new QueryWrapper<>();
+        // 不加 is_deleted 过滤，兼容老数据 is_deleted 为 NULL 的情况
+        queryWrapper.eq("location_code", locationCode.trim());
+        // 更新场景：排除自身，避免"自己跟自己重复"的误判
+        if (excludeId != null && !excludeId.trim().isEmpty()) {
+            queryWrapper.ne("id", excludeId);
+        }
+        return this.count(queryWrapper) > 0;
+    }
 }

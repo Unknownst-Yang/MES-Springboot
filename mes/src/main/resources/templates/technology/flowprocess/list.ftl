@@ -7,12 +7,77 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
     <#include "${request.contextPath}/common/common.ftl">
+    <style>
+        /* ===== 工艺路线管理 · 玻璃质感深色 ===== */
+        html, body {
+            background: #050810 !important;
+            background-color: #050810 !important;
+        }
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background:
+                radial-gradient(ellipse 900px 700px at 15% 20%, rgba(0, 212, 255, 0.18) 0%, transparent 60%),
+                radial-gradient(ellipse 800px 600px at 85% 80%, rgba(16, 185, 129, 0.14) 0%, transparent 60%);
+            pointer-events: none; z-index: 0;
+        }
+        body::after {
+            content: '';
+            position: fixed; inset: 0;
+            background-image:
+                linear-gradient(rgba(0, 212, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none; z-index: 0; opacity: 0.5;
+        }
+        .splayui-container, .splayui-main { position: relative; z-index: 1; }
+
+        /* 查询条 */
+        .fp-search {
+            position: relative;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+            border-radius: 12px;
+            background: rgba(10, 18, 32, 0.55);
+            border: 1px solid rgba(0, 212, 255, 0.18);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .fp-search::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.5), rgba(16, 185, 129, 0.4), transparent);
+        }
+        .fp-search .layui-form-label { color: #c5d0e6 !important; }
+        .fp-search .layui-input {
+            background: rgba(20, 32, 48, 0.7) !important;
+            border: 1px solid rgba(0, 212, 255, 0.20) !important;
+            color: #ffffff !important;
+            border-radius: 8px !important;
+        }
+        .fp-search .layui-input:focus {
+            border-color: rgba(0, 212, 255, 0.55) !important;
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.10) !important;
+        }
+        .fp-search .layui-btn {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.32), rgba(16, 185, 129, 0.22)) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(0, 212, 255, 0.45) !important;
+            border-radius: 8px !important;
+            box-shadow: 0 0 14px rgba(0, 212, 255, 0.25);
+        }
+        .fp-search .layui-btn:hover {
+            box-shadow: 0 0 18px rgba(0, 212, 255, 0.4);
+            transform: translateY(-1px);
+        }
+    </style>
 </head>
 <body>
 <div class="splayui-container">
     <div class="splayui-main">
         <!--查询参数-->
-        <form id="js-search-form" class="layui-form" lay-filter="js-q-form-filter">
+        <form id="js-search-form" class="layui-form fp-search" lay-filter="js-q-form-filter">
             <div class="layui-form-item">
                 <div class="layui-inline">
                     <label class="layui-form-label">姓名</label>
