@@ -92,6 +92,9 @@ public class ShiroConfig {
         filterChainDefinitionMap.put("/files/**", "anon");
         filterChainDefinitionMap.put("/logout", "logout");
         filterChainDefinitionMap.put("/client/**", "anon");
+        // 公开: 登录页"快速切换用户"列表, 必须在 authc 之前匹配
+        filterChainDefinitionMap.put("/switchable-users", "anon");
+        filterChainDefinitionMap.put("/default-pwd-hash", "anon");
         filterChainDefinitionMap.put("/", "authc");
         filterChainDefinitionMap.put("/blog", "anon");
         filterChainDefinitionMap.put("/blog/open/**", "anon");

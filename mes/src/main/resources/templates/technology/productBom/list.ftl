@@ -451,9 +451,59 @@
                 style: 'margin-top:0;'
             });
 
-            // 树渲染后, 给所有 [lay-event] 元素直接绑 click (避开 layui.stope 阻断)
-            setTimeout(bindToolbarClick, 50);
-            setTimeout(bindToolbarClick, 200);
+            // 工具栏按钮事件改用全局捕获阶段监听器 (见下方), 这里不再每次重复绑定
+            console.log('[PB-Tree] render done, tree rows:', treeIns ? treeIns.options.data.length : 0);
+        }
+
+        // 在嵌套 children 树里按 id 找节点
+        function findNodeInTree(arr, id) {
+            for (var i = 0; i < arr.length; i++) {
+                if (arr[i].id === id) return arr[i];
+                if (arr[i].children && arr[i].children.length) {
+                    var c = findNodeInTree(arr[i].children, id);
+                    if (c) return c;
+                }
+            }
+            return null;
+        }
+
+        // ===== 全局捕获阶段监听器 (绕过 treeTable 的 stopPropagation) =====
+        // 关键: addEventListener 第三个参数 true = 捕获阶段 (capture)
+        // 捕获阶段先于冒泡阶段执行, 即在 treeTable 内部 $tbody.on('click.tool') 之前
+        // 这样 treeTable 内部 `layui.stope(e)` 就不会阻断我们的回调
+        if (!window.__pbTreeBound) {
+            window.__pbTreeBound = true;
+
+            document.addEventListener('click', function (e) {
+                try {
+                    // layui 用 noConflict 加载 jQuery, 所以用 layui.$ 而不是 window.jQuery
+                    var $t = layui.$(e.target);
+                    var $btn = $t.closest('.ew-tree-table [lay-event]');
+                    if ($btn.length === 0) return;
+
+                    // 阻断 treeTable 自带 click.tool 处理 + 默认行为
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+
+                    var ev = $btn.attr('lay-event');
+                    var $tr = $btn.closest('tr[data-id]');
+                    if ($tr.length === 0) return;
+
+                    var rowId = $tr.data('id');
+                    var hit = findNodeInTree(treeIns ? treeIns.options.data : [], rowId);
+                    if (!hit) {
+                        layer.msg('未找到节点数据, 请刷新页面后重试', { icon: 2 });
+                        return;
+                    }
+                    handleRowEvent(ev, hit);
+                } catch (err) {
+                    console.error('[PB-Tree] click handler error:', err);
+                    layer.msg('事件处理出错: ' + err.message, { icon: 2 });
+                }
+            }, true);
+
+            console.log('[PB-Tree] capture-phase click handler installed');
         }
 
         // Expand / Fold all
@@ -533,109 +583,46 @@
             });
         });
 
-        // Row toolbar - 用 DOM 委托直接绑到 #js-node-tree
-        // (绕开 treeTable 的 layui.event 机制, 直接从 tr data-id 拿数据)
+        // Row toolbar - 通过 treeTable.on('tool') 回调, obj.data 是真实节点对象
         function handleRowEvent(event, data) {
             if (!currentBom) return;
-            if (currentBom.fixedFlag === '01' && event !== 'edit') {
-                if (event === 'add-child' || event === 'delete') {
-                    layer.msg('该 BOM 已定版, 不可编辑节点', { icon: 2 });
+
+            // 业务 level 来自后端写入的字段 (TreeVO.type -> SpProductBomNode.level)
+            var businessLevel = parseInt(data.type || '0', 10);
+
+            if (currentBom.fixedFlag === '01') {
+                if (event !== 'edit') {
+                    layer.msg('该 BOM 已定版, 不可新增/删除节点 (可编辑查看)', { icon: 2 });
                     return;
                 }
             }
             if (event === 'add-child') {
-                var parentLevel = parseInt(data.type || data.level || '0', 10);
-                openNodeEditDialog(null, data.id, parentLevel);
+                // parentId = 当前节点 id, 新节点将成为其子节点
+                openNodeEditDialog(null, data.id, businessLevel);
             } else if (event === 'edit') {
-                openNodeEditDialog(data, data.pid, parseInt(data.type || data.level || '0', 10));
+                // 编辑: parentId 用 data.pid, parentLevel 用 businessLevel (展示用, 不影响保存时的 level)
+                openNodeEditDialog(data, data.pid, businessLevel);
             } else if (event === 'delete') {
                 layer.confirm('确认删除节点「' + data.name + '」? (将级联删除所有子节点)', function (idx) {
                     spUtil.ajax({
                         url: '${request.contextPath}/technology/product-bom/node/delete',
                         type: 'POST',
                         data: { id: data.id },
-                        success: function () {
+                        success: function (res) {
                             layer.close(idx);
-                            layer.msg('已删除', { icon: 1, time: 800 });
-                            loadTree(currentBom.id);
+                            if (res && res.code === 0) {
+                                layer.msg('已删除', { icon: 1, time: 800 });
+                                loadTree(currentBom.id);
+                            } else {
+                                layer.msg((res && res.msg) || '删除失败', { icon: 2 });
+                            }
                         }
                     });
                 });
             }
         }
 
-        // 委托: 直接绑在 toolbar 按钮 click 上, 树渲染后用 setTimeout 重绑 (绕开任何冒泡阻断)
-        function bindToolbarClick() {
-            $('#js-node-tree').find('[lay-event]').each(function () {
-                var $btn = $(this);
-                if ($btn.data('pbBound')) return;
-                $btn.data('pbBound', true);
-                $btn.off('click.pbDirect').on('click.pbDirect', function (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    var event = $(this).attr('lay-event');
-                    var $tr = $(this).closest('tr[data-id]');
-                    if ($tr.length === 0) return false;
-                    var data = {
-                        id: $tr.data('id'),
-                        pid: $tr.data('pid'),
-                        level: $tr.data('indent'),
-                        type: $tr.data('indent'),
-                        name: ($tr.children('td').eq(0).text() || '').trim()
-                    };
-                    if (treeIns && treeIns.options && treeIns.options.data) {
-                        var hit = findNodeById(treeIns.options.data, data.id);
-                        if (hit) {
-                            data.url = hit.url; data.code = hit.code;
-                            data.permission = hit.permission; data.icon = hit.icon;
-                        }
-                    }
-                    handleRowEvent(event, data);
-                    return false;
-                });
-            });
-        }
-        // 也用 document 委托兜底
-        $(document).on('click.pbDelegate', '#js-node-tree [lay-event]', function (e) {
-            if ($(this).data('pbBound')) return;  // 直接绑定已处理
-            e.preventDefault();
-            e.stopPropagation();
-            var event = $(this).attr('lay-event');
-            var $tr = $(this).closest('tr[data-id]');
-            if ($tr.length === 0) return false;
-            var data = {
-                id: $tr.data('id'),
-                pid: $tr.data('pid'),
-                level: $tr.data('indent'),
-                type: $tr.data('indent'),
-                name: ($tr.children('td').eq(0).text() || '').trim()
-            };
-            if (treeIns && treeIns.options && treeIns.options.data) {
-                var hit = findNodeById(treeIns.options.data, data.id);
-                if (hit) {
-                    data.url = hit.url; data.code = hit.code;
-                    data.permission = hit.permission; data.icon = hit.icon;
-                }
-            }
-            handleRowEvent(event, data);
-            return false;
-        });
-
-        console.log('[PB-Init] list.ftl 已加载, 工具栏事件已注册');
-
-        function findNodeById(arr, id) {
-            for (var i = 0; i < arr.length; i++) {
-                if (arr[i].id === id) return arr[i];
-                if (arr[i].children && arr[i].children.length) {
-                    var c = findNodeById(arr[i].children, id);
-                    if (c) return c;
-                }
-            }
-            return null;
-        }
-
         // Node edit dialog (inline, not iframe)
-        var nodeEditIdx = null;
         function openNodeEditDialog(node, parentId, parentLevel) {
             var isEdit = !!node;
             var type = isEdit ? node.url : '3'; // 新增默认物料
@@ -643,6 +630,13 @@
             var desc = isEdit ? node.name : '';
             var qty = isEdit ? (node.permission || '1') : '1';
             var unit = isEdit ? (node.icon || 'pcs') : 'pcs';
+            var ownId = isEdit ? node.id : '';
+            var ownPid = isEdit ? (node.pid || '0') : parentId;
+
+            // 编辑时: 父节点提示仅展示当前父级; 新增时: 提示"将自动设为 L{parentLevel+1}"
+            var parentHint = isEdit
+                ? ('当前父节点: L' + parentLevel + (ownPid === '0' || ownPid === '' ? ' (根节点)' : ''))
+                : ('父节点为 L' + parentLevel + ', 本节点将自动设为 L' + (parentLevel + 1));
 
             var html = ''
                 + '<div style="padding: 22px 26px; background: #0a0c10; min-height: 380px;">'
@@ -660,7 +654,7 @@
                 +     '<div class="layui-form-item">'
                 +       '<label class="layui-form-label required">节点编码</label>'
                 +       '<div class="layui-input-block" style="display: flex; gap: 6px;">'
-                +         '<input type="text" id="js-node-code" name="nodeCode" readonly value="' + code + '"'
+                +         '<input type="text" id="js-node-code" name="nodeCode" readonly value="' + escapeHtml(code) + '"'
                 +           ' placeholder="点击右侧选择" class="layui-input" style="flex: 1;">'
                 +         '<button type="button" class="pb-btn primary" id="js-select-node-btn" style="height: 38px;">'
                 +           '<i class="layui-icon layui-icon-search"></i> 选择'
@@ -670,27 +664,27 @@
                 +     '<div class="layui-form-item">'
                 +       '<label class="layui-form-label required">节点名称</label>'
                 +       '<div class="layui-input-block">'
-                +         '<input type="text" id="js-node-desc" name="nodeDesc" readonly value="' + desc + '"'
+                +         '<input type="text" id="js-node-desc" name="nodeDesc" readonly value="' + escapeHtml(desc) + '"'
                 +           ' placeholder="选择后自动填充" class="layui-input">'
                 +       '</div>'
                 +     '</div>'
                 +     '<div class="layui-form-item">'
                 +       '<label class="layui-form-label">数量</label>'
                 +       '<div class="layui-input-block" style="display: flex; gap: 6px;">'
-                +         '<input type="number" id="js-node-qty" name="quantity" value="' + qty + '" min="0" step="0.01" class="layui-input" style="flex: 1;">'
-                +         '<input type="text" id="js-node-unit" name="unit" value="' + unit + '" placeholder="单位" class="layui-input" style="width: 80px;">'
+                +         '<input type="number" id="js-node-qty" name="quantity" value="' + escapeHtml(qty) + '" min="0" step="0.01" class="layui-input" style="flex: 1;">'
+                +         '<input type="text" id="js-node-unit" name="unit" value="' + escapeHtml(unit) + '" placeholder="单位" class="layui-input" style="width: 80px;">'
                 +       '</div>'
                 +     '</div>'
                 +     '<div class="layui-form-item">'
-                +       '<label class="layui-form-label">父节点层级</label>'
+                +       '<label class="layui-form-label">父节点</label>'
                 +       '<div class="layui-input-block">'
-                +         '<input type="text" value="L' + parentLevel + ' (本节点将自动设为 L' + (parentLevel + 1) + ')" readonly class="layui-input">'
+                +         '<input type="text" value="' + escapeHtml(parentHint) + '" readonly class="layui-input">'
                 +       '</div>'
                 +     '</div>'
                 +   '</form>'
                 + '</div>';
 
-            nodeEditIdx = layer.open({
+            layer.open({
                 type: 1,
                 title: isEdit ? '编辑节点' : (parentId === '0' ? '添加根节点' : '添加子节点'),
                 area: ['520px', '480px'],
@@ -710,7 +704,7 @@
                                 reload: false,
                                 content: '${request.contextPath}/admin/common/ui/searchPanelComponent',
                                 spCallback: function (result) {
-                                    if (result.code === 0 && result.data && result.data.length > 0) {
+                                    if (result && result.code === 0 && result.data && result.data.length > 0) {
                                         $('#js-node-code').val(result.data[0].componentCode);
                                         $('#js-node-desc').val(result.data[0].componentName);
                                     }
@@ -724,12 +718,20 @@
                                 reload: false,
                                 content: '${request.contextPath}/admin/common/ui/searchPanelMaterile',
                                 spCallback: function (result) {
-                                    if (result.code === 0 && result.data && result.data.length > 0) {
+                                    if (result && result.code === 0 && result.data && result.data.length > 0) {
                                         $('#js-node-code').val(result.data[0].materiel);
                                         $('#js-node-desc').val(result.data[0].materielDesc);
                                     }
                                 }
                             });
+                        }
+                    });
+
+                    // 切换节点类型时, 清空已选编码与名称, 强制重新选择
+                    form.on('select(js-node-type-filter)', function (data) {
+                        if (!isEdit) {
+                            $('#js-node-code').val('');
+                            $('#js-node-desc').val('');
                         }
                     });
                 },
@@ -741,30 +743,51 @@
                     var unit = $('#js-node-unit').val();
                     if (!code) { layer.msg('请选择节点', { icon: 2 }); return; }
                     if (!desc) { layer.msg('节点描述不能为空', { icon: 2 }); return; }
+
+                    // 编辑: 用 ownPid; 新增: 用传入的 parentId
+                    // 后端会基于 parentId 自动算 level, 前端不发送 level 避免冲突
                     var payload = {
                         bomId: currentBom.id,
-                        parentId: parentId,
+                        parentId: isEdit ? ownPid : parentId,
                         nodeType: nodeType,
                         nodeCode: code,
                         nodeDesc: desc,
                         quantity: quantity,
                         unit: unit,
-                        level: parentLevel + 1,
                         deleted: '01'
                     };
-                    if (isEdit) payload.id = node.id;
+                    if (isEdit) payload.id = ownId;
+
                     spUtil.ajax({
                         url: '${request.contextPath}/technology/product-bom/node/add-or-update',
                         type: 'POST',
                         data: payload,
-                        success: function () {
+                        success: function (res) {
                             layer.close(idx);
-                            layer.msg('已保存', { icon: 1, time: 700 });
-                            loadTree(currentBom.id);
+                            if (res && res.code === 0) {
+                                layer.msg(isEdit ? '已保存修改' : '已添加', { icon: 1, time: 700 });
+                                loadTree(currentBom.id);
+                            } else {
+                                layer.msg((res && res.msg) || '保存失败', { icon: 2 });
+                            }
+                        },
+                        error: function () {
+                            layer.msg('请求失败', { icon: 2 });
                         }
                     });
                 }
             });
+        }
+
+        // 简单的 HTML 转义, 避免节点名带引号/尖括号时弹出层 DOM 错乱
+        function escapeHtml(s) {
+            if (s === undefined || s === null) return '';
+            return String(s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         // Add BOM

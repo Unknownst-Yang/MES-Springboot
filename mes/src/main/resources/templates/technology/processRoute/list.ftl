@@ -441,11 +441,18 @@
     </div>
 </div>
 
-<!-- 工艺路线行操作 -->
+<!-- 节点行操作 (工艺流程管理) -->
 <script type="text/html" id="js-route-row-toolbar">
     <div class="pr-row-op">
-        <a lay-event="edit"><i class="layui-icon layui-icon-edit"></i>编辑</a>
-        <a lay-event="delete" class="danger"><i class="layui-icon layui-icon-delete"></i>删除</a>
+        <a lay-event="bind-process" style="color: var(--accent-cyan); border-color: var(--accent-cyan);">
+            <i class="layui-icon layui-icon-add-circle"></i>添加工序
+        </a>
+        <a lay-event="view-routes">
+            <i class="layui-icon layui-icon-form"></i>查看已绑
+        </a>
+        <a lay-event="clear-process" class="danger">
+            <i class="layui-icon layui-icon-delete"></i>清空
+        </a>
     </div>
 </script>
 
@@ -473,6 +480,8 @@
         // ============================================================
 
         // 单选框 (节点选择器 + 工序选择器) - 整行点击
+        // 注意: 把 js-pd-node-pick-table 加入白名单, 否则右下角"绑定所选工序"弹出的
+        // 节点选择器会无法选中行
         $(document).on('click.prRadio', '.layui-table-view tr[data-index]', function (e) {
             var $tr = $(this);
             var $view = $tr.closest('.layui-table-view');
@@ -481,7 +490,12 @@
             var $origTable = $view.prev('table');
             if ($origTable.length === 0) return;
             var tid = $origTable.attr('id');
-            if (tid !== 'js-node-pick-table' && tid !== 'js-picker-table') return;
+            if (tid !== 'js-node-pick-table' &&
+                tid !== 'js-picker-table' &&
+                tid !== 'js-pd-node-pick-table' &&
+                tid !== 'js-node-routes-table') return;
+            // 排除 js-node-routes-table: 它是只读详情, 不要加 pr-row-active
+            if (tid === 'js-node-routes-table') return;
             // 取消同 view 内其他行, 选中本行
             $view.find('.pr-my-radio').removeClass('pr-radio-on');
             $tr.find('.pr-my-radio').addClass('pr-radio-on');
@@ -489,7 +503,7 @@
             $tr.addClass('pr-row-active');
         });
 
-        // 复选框 (批量工序选择) - 整行点击
+        // 复选框 (批量工序选择 + 底部工序定义管理) - 整行点击
         $(document).on('click.prCheck', '.layui-table-view tr[data-index]', function (e) {
             var $tr = $(this);
             var $view = $tr.closest('.layui-table-view');
@@ -497,7 +511,9 @@
             var $origTable = $view.prev('table');
             if ($origTable.length === 0) return;
             var tid = $origTable.attr('id');
-            if (tid !== 'js-batch-pd-table') return;
+            // 排除只读详情表
+            if (tid === 'js-node-routes-table') return;
+            if (tid !== 'js-batch-pd-table' && tid !== 'js-pd-table') return;
             // 切换勾选
             var $cb = $tr.find('.pr-my-cb');
             if ($cb.length === 0) return;
@@ -508,6 +524,10 @@
             } else {
                 $cb.removeClass('pr-cb-on');
                 $tr.removeClass('pr-row-active');
+            }
+            // 联动右上角 "绑定所选工序 (N)" 徽标
+            if (tid === 'js-pd-table' && typeof updatePdAddBtnCount === 'function') {
+                updatePdAddBtnCount();
             }
         });
 
@@ -597,64 +617,73 @@
         }
 
         // ============== RIGHT-TOP: 工艺流程管理 table ==============
+        // 现在按"节点"展示 (覆盖所有节点, 无论是否绑了工序)
         function loadRoutes() {
             if (!currentBom) return;
             spUtil.ajax({
-                url: '${request.contextPath}/technology/process-route/list-by-bom',
-                type: 'POST',
+                url: '${request.contextPath}/technology/product-bom/node-summary-by-bom',
+                type: 'GET',
                 data: { bomId: currentBom.id },
                 success: function (res) {
                     if (res.code !== 0) {
-                        layer.msg('加载工艺路线失败: ' + res.msg, { icon: 2 });
+                        layer.msg('加载节点汇总失败: ' + (res.msg || ''), { icon: 2 });
+                        renderRouteTable([]);
                         return;
                     }
                     renderRouteTable(res.data || []);
+                },
+                error: function (xhr, status, err) {
+                    console.error('[loadRoutes] AJAX failed:', status, err);
+                    layer.msg('加载失败: ' + err, { icon: 2 });
+                    renderRouteTable([]);
                 }
             });
         }
 
         function renderRouteTable(data) {
+            // 写一个清晰的空数据提示
+            var emptyHtml = ''
+                + '<div style="padding: 50px 20px; text-align: center;">'
+                +   '<i class="layui-icon layui-icon-template-1" style="font-size: 48px; color: var(--text-muted); display: block; margin-bottom: 12px;"></i>'
+                +   '<div style="color: var(--text-secondary); font-size: 14px; margin-bottom: 8px;">该 BOM 暂无任何节点</div>'
+                +   '<div style="color: var(--text-muted); font-size: 12px;">请先到「产品BOM管理」里添加节点, 再回来配置工艺路线</div>'
+                + '</div>';
+
             routeTable = table.render({
                 elem: '#js-route-table',
                 data: data,
                 page: false,
+                text: {
+                    none: emptyHtml
+                },
                 cols: [[
-                    { field: 'nodeLevel', title: '节点层级', width: 80, align: 'center', templet: function (d) {
-                        return '<span style="font-family: JetBrains Mono, monospace; color: var(--accent-amber); font-size: 11px;">L' + (d.nodeLevel || 0) + '</span>';
+                    { field: 'level', title: '节点层级', width: 80, align: 'center', templet: function (d) {
+                        return '<span style="font-family: JetBrains Mono, monospace; color: var(--accent-amber); font-size: 11px;">L' + (d.level == null ? 0 : d.level) + '</span>';
                     }},
-                    { field: 'nodeCode', title: '节点编码', width: 120, templet: function (d) {
+                    { field: 'nodeCode', title: '节点编码', width: 130, templet: function (d) {
                         return '<span style="font-family: JetBrains Mono, monospace; color: var(--accent-cyan)">' + (d.nodeCode || '--') + '</span>';
                     }},
-                    { field: 'nodeDesc', title: '节点名称', minWidth: 140 },
+                    { field: 'nodeDesc', title: '节点名称', minWidth: 180 },
+                    { field: 'nodeType', title: '类型', width: 80, align: 'center', templet: function (d) {
+                        var map = { '1': '产品', '2': '零部件', '3': '物料' };
+                        return '<span style="color: var(--text-secondary)">' + (map[d.nodeType] || d.nodeType || '--') + '</span>';
+                    }},
                     { field: 'sortNo', title: '步骤', width: 70, align: 'center', templet: function (d) {
                         var s = parseInt(d.sortNo || 0, 10);
                         var cls = s <= 30 ? 'pr-step-1' : s <= 60 ? 'pr-step-2' : s <= 90 ? 'pr-step-3' : 'pr-step-other';
                         return '<span class="pr-step-pill ' + cls + '">' + (s || '--') + '</span>';
                     }},
-                    { field: 'processCode', title: '工序编号', width: 110, templet: function (d) {
-                        return '<span style="font-family: JetBrains Mono, monospace; color: var(--accent-cyan)">' + (d.processCode || '--') + '</span>';
+                    { field: 'routeCount', title: '已绑工序数', width: 130, align: 'center', templet: function (d) {
+                        var n = parseInt(d.routeCount || 0, 10);
+                        if (n === 0) return '<span class="pr-no">暂无工序</span>';
+                        if (n === 1) return '<span class="pr-yes">已绑 1 道</span>';
+                        return '<span class="pr-yes">已绑 ' + n + ' 道</span>';
                     }},
-                    { field: 'processName', title: '工序名称', minWidth: 140 },
-                    { field: 'processUnitName', title: '加工单元', width: 130 },
-                    { field: 'processUnitType', title: '类型', width: 80, align: 'center', templet: function (d) {
-                        if (!d.processUnitType) return '--';
-                        var map = { '01': '人员', '02': '设备' };
-                        var cls = d.processUnitType === '01' ? 'pr-unit-01' : 'pr-unit-02';
-                        return '<span class="pr-unit-type ' + cls + '">' + (map[d.processUnitType] || d.processUnitType) + '</span>';
+                    { field: 'quantity', title: '数量', width: 70, align: 'center', templet: function (d) {
+                        return d.quantity == null ? '--' : '<span style="font-family: JetBrains Mono, monospace">' + d.quantity + '</span>';
                     }},
-                    { field: 'processHours', title: '工时(h)', width: 80, align: 'center', templet: function (d) {
-                        return d.processHours == null ? '--' : '<span style="font-family: JetBrains Mono, monospace">' + d.processHours + '</span>';
-                    }},
-                    { field: 'cycleHours', title: '周期(h)', width: 80, align: 'center', templet: function (d) {
-                        return d.cycleHours == null ? '--' : '<span style="font-family: JetBrains Mono, monospace">' + d.cycleHours + '</span>';
-                    }},
-                    { field: 'generatePlan', title: '生成计划', width: 80, align: 'center', templet: function (d) {
-                        return d.generatePlan === '01' ? '<span class="pr-yes">是</span>' : '<span class="pr-no">否</span>';
-                    }},
-                    { field: 'remark', title: '步骤说明', minWidth: 140, templet: function (d) {
-                        return '<span style="color: var(--text-secondary)">' + (d.remark || '--') + '</span>';
-                    }},
-                    { fixed: 'right', title: '操作', width: 140, toolbar: '#js-route-row-toolbar', unresize: true }
+                    { field: 'unit', title: '单位', width: 70, align: 'center' },
+                    { fixed: 'right', title: '操作', width: 240, toolbar: '#js-route-row-toolbar', unresize: true }
                 ]],
                 done: function () {
                     bindRouteRowEvents();
@@ -670,21 +699,103 @@
                     return;
                 }
                 var data = obj.data;
-                if (obj.event === 'edit') {
-                    currentNode = data;
-                    openRouteEditDialog(data);
-                } else if (obj.event === 'delete') {
-                    layer.confirm('确认删除「' + data.processName + '」(绑定到 ' + data.nodeDesc + ') 这条工艺路线?', function (idx) {
+                if (obj.event === 'bind-process') {
+                    // 为该节点批量绑定工序
+                    openBatchBindForNode(data);
+                } else if (obj.event === 'view-routes') {
+                    // 查看该节点已有的工序路线
+                    openNodeRouteViewer(data);
+                } else if (obj.event === 'clear-process') {
+                    // 清空该节点所有工序路线
+                    layer.confirm('确认要清空节点「' + data.nodeDesc + '」下所有已绑定的工序?', function (idx) {
                         spUtil.ajax({
-                            url: '${request.contextPath}/technology/process-route/delete',
+                            url: '${request.contextPath}/technology/process-route/clear-by-node',
                             type: 'POST',
-                            data: { id: data.id },
-                            success: function () {
+                            data: { bomId: currentBom.id, bomNodeId: data.id },
+                            success: function (res) {
                                 layer.close(idx);
-                                layer.msg('已删除', { icon: 1, time: 700 });
-                                loadRoutes();
+                                if (res.code === 0) {
+                                    layer.msg('已清空', { icon: 1, time: 700 });
+                                    loadRoutes();
+                                } else {
+                                    layer.msg(res.msg || '清空失败', { icon: 2 });
+                                }
                             }
                         });
+                    });
+                }
+            });
+        }
+
+        // 直接以某个节点为入参, 打开工序批量绑定弹窗 (跳过节点选择步骤)
+        function openBatchBindForNode(node) {
+            var selectedNode = {
+                id: node.id,
+                code: node.nodeCode,
+                name: node.nodeDesc,
+                level: node.level
+            };
+            openBatchProcessPicker(selectedNode);
+        }
+
+        // 查看节点已有的工序路线详情
+        function openNodeRouteViewer(node) {
+            spUtil.ajax({
+                url: '${request.contextPath}/technology/process-route/list-by-bom',
+                type: 'POST',
+                data: { bomId: currentBom.id },
+                success: function (res) {
+                    if (res.code !== 0) {
+                        layer.msg('加载失败', { icon: 2 });
+                        return;
+                    }
+                    var allRoutes = res.data || [];
+                    var myRoutes = allRoutes.filter(function (r) {
+                        return r.bomNodeId === node.id;
+                    });
+                    if (myRoutes.length === 0) {
+                        layer.msg('该节点暂无已配置的工序', { icon: 1 });
+                        return;
+                    }
+                    var html = ''
+                        + '<div class="pr-form" style="min-height: 280px;">'
+                        +   '<div style="margin-bottom: 10px; padding: 8px 12px; background: rgba(0, 212, 255, 0.06); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 6px; font-size: 12px;">'
+                        +     '<span style="color: var(--text-muted)">节点:</span> '
+                        +     '<span style="color: var(--accent-cyan); font-family: JetBrains Mono, monospace;">[' + (node.nodeCode || '--') + ']</span> '
+                        +     '<span style="color: var(--text-primary)">' + (node.nodeDesc || '--') + ' (L' + (node.level || 0) + ')</span> '
+                        +     '<span style="margin-left: 10px; color: var(--accent-green)">共 ' + myRoutes.length + ' 道</span>'
+                        +   '</div>'
+                        +   '<div style="max-height: 360px; overflow: auto; border: 1px solid var(--border-subtle); border-radius: 8px;">'
+                        +     '<table class="layui-hide" id="js-node-routes-table"></table>'
+                        +   '</div>'
+                        + '</div>';
+
+                    layer.open({
+                        type: 1,
+                        title: '已配置的工序列表',
+                        area: ['760px', '520px'],
+                        content: html,
+                        btn: ['关闭'],
+                        success: function () {
+                            table.render({
+                                elem: '#js-node-routes-table',
+                                data: myRoutes,
+                                page: false,
+                                cols: [[
+                                    { field: 'sortNo', title: '步骤', width: 70, align: 'center', templet: function (d) {
+                                        var s = parseInt(d.sortNo || 0, 10);
+                                        var cls = s <= 30 ? 'pr-step-1' : s <= 60 ? 'pr-step-2' : s <= 90 ? 'pr-step-3' : 'pr-step-other';
+                                        return '<span class="pr-step-pill ' + cls + '">' + (s || '--') + '</span>';
+                                    }},
+                                    { field: 'processCode', title: '工序编号', width: 110 },
+                                    { field: 'processName', title: '工序名称', minWidth: 130 },
+                                    { field: 'processUnitName', title: '加工单元', width: 120 },
+                                    { field: 'processHours', title: '工时', width: 70, align: 'center' },
+                                    { field: 'cycleHours', title: '周期', width: 70, align: 'center' },
+                                    { field: 'remark', title: '步骤说明', minWidth: 130 }
+                                ]]
+                            });
+                        }
                     });
                 }
             });
@@ -1196,6 +1307,10 @@
                 data: list || [],
                 page: false,
                 cols: [[
+                    // 自定义勾选列: 与上方 PR-row-op 同款风格, 用 .pr-my-cb 类控制选中态
+                    { width: 50, templet: function (d) {
+                        return '<span class="pr-my-cb" data-id="' + d.id + '"></span>';
+                    }},
                     { type: 'numbers', width: 50 },
                     { field: 'processCode', title: '工序编号', width: 110, templet: function (d) {
                         return '<span style="font-family: JetBrains Mono, monospace; color: var(--accent-cyan)">' + (d.processCode || '--') + '</span>';
@@ -1213,8 +1328,37 @@
                     { field: 'generatePlan', title: '是否生成生产计划', width: 130, align: 'center', templet: function (d) {
                         return d.generatePlan === '01' ? '<span class="pr-yes">是</span>' : '<span class="pr-no">否</span>';
                     }}
-                ]]
+                ]],
+                done: function () {
+                    // 行点击的勾选逻辑由 document 委托 (click.prCheck) 统一处理
+                    // 这里只设置一下指针样式
+                    var $view = $('#js-pd-table').next('.layui-table-view');
+                    $view.find('tbody tr').css('cursor', 'pointer');
+                }
             });
+        }
+
+        // 读取底部表勾选的工序 id 列表 (DOM 是真相源)
+        function getPdCheckedIds() {
+            var ids = [];
+            $('#js-pd-table').next('.layui-table-view').find('.pr-my-cb.pr-cb-on').each(function () {
+                var v = $(this).attr('data-id');
+                if (v && ids.indexOf(v) < 0) ids.push(v);
+            });
+            return ids;
+        }
+
+        // 更新按钮文字, 显示已选数量
+        function updatePdAddBtnCount() {
+            var ids = getPdCheckedIds();
+            var $btn = $('#js-pd-add-btn');
+            if (!$btn.length) return;
+            if (ids.length > 0) {
+                $btn.find('.pr-pd-count').remove();
+                $btn.append('<span class="pr-pd-count" style="margin-left: 6px; padding: 1px 7px; border-radius: 9px; background: rgba(0, 212, 255, 0.3); font-size: 10px; font-weight: 600;">' + ids.length + '</span>');
+            } else {
+                $btn.find('.pr-pd-count').remove();
+            }
         }
 
         // 工序定义 - 筛选
@@ -1246,6 +1390,136 @@
         $('#js-search-keyword').on('keypress', function (e) {
             if (e.which === 13) $('#js-search-btn').click();
         });
+
+        // ============================================================
+        // "绑定所选工序" 按钮 (右下角)
+        // 逻辑: 1. 先校验当前 BOM + 用户是否勾选了工序
+        //       2. 弹出节点选择器, 让用户选要把这些工序绑到哪个节点
+        //       3. 调用现有 batch-save 接口
+        // ============================================================
+        $('#js-pd-add-btn').on('click', function () {
+            if (!currentBom) {
+                layer.msg('请先在左侧选择产品BOM', { icon: 2 });
+                return;
+            }
+            if (currentBom.fixedFlag === '01') {
+                layer.msg('该产品BOM 已定版, 工艺路线不可编辑', { icon: 2 });
+                return;
+            }
+            var ids = getPdCheckedIds();
+            if (ids.length === 0) {
+                layer.msg('请先在下方勾选要绑定的工序 (点击行即可勾选)', { icon: 2 });
+                return;
+            }
+            // 弹出节点选择器, 让用户选目标节点
+            openBatchBindNodePicker(ids);
+        });
+
+        function openBatchBindNodePicker(processIds) {
+            // 拉取该 BOM 所有节点
+            spUtil.ajax({
+                url: '${request.contextPath}/technology/product-bom/node-summary-by-bom',
+                type: 'GET',
+                data: { bomId: currentBom.id },
+                success: function (res) {
+                    if (res.code !== 0 || !res.data || res.data.length === 0) {
+                        layer.msg('该 BOM 暂无任何节点, 请先到「产品BOM管理」添加', { icon: 2 });
+                        return;
+                    }
+                    var nodes = res.data;
+                    var html = ''
+                        + '<div class="pr-form" style="min-height: 320px;">'
+                        +   '<div style="margin-bottom: 10px; color: var(--text-secondary); font-size: 12px;">'
+                        +     '<i class="layui-icon layui-icon-tips"></i> '
+                        +     '已选 <b style="color: var(--accent-cyan)">' + processIds.length + '</b> 道工序, 请选择要绑定的目标节点 (该节点已绑的工序将被覆盖)'
+                        +   '</div>'
+                        +   '<div style="max-height: 360px; overflow: auto; border: 1px solid var(--border-subtle); border-radius: 8px;">'
+                        +     '<table class="layui-hide" id="js-pd-node-pick-table"></table>'
+                        +   '</div>'
+                        + '</div>';
+
+                    var nIdx = layer.open({
+                        type: 1,
+                        title: '选择目标节点',
+                        area: ['640px', '480px'],
+                        content: html,
+                        btn: ['绑定', '取消'],
+                        success: function (layero, index) {
+                            table.render({
+                                elem: '#js-pd-node-pick-table',
+                                data: nodes,
+                                page: false,
+                                cols: [[
+                                    { width: 50, templet: function (d) {
+                                        return '<span class="pr-my-radio" data-id="' + d.id + '"></span>';
+                                    }},
+                                    { field: 'level', title: '层级', width: 70, align: 'center', templet: function (d) {
+                                        return '<span style="font-family: JetBrains Mono, monospace; color: var(--accent-amber)">L' + (d.level || 0) + '</span>';
+                                    }},
+                                    { field: 'nodeCode', title: '节点编码', width: 140, templet: function (d) {
+                                        return '<span style="font-family: JetBrains Mono, monospace; color: var(--accent-cyan)">' + (d.nodeCode || '--') + '</span>';
+                                    }},
+                                    { field: 'nodeDesc', title: '节点名称', minWidth: 180 },
+                                    { field: 'routeCount', title: '已绑', width: 80, align: 'center', templet: function (d) {
+                                        var n = parseInt(d.routeCount || 0, 10);
+                                        return n > 0 ? '<span class="pr-yes">' + n + ' 道</span>' : '<span class="pr-no">暂无</span>';
+                                    }}
+                                ]],
+                                done: function () {
+                                    var $v = $('#js-pd-node-pick-table').next('.layui-table-view');
+                                    $v.find('tbody tr').css('cursor', 'pointer');
+                                    // 复用 document 委托的 click.prRadio (顶部已注册)
+                                }
+                            });
+
+                            // "绑定" 按钮接管
+                            layero.find('.layui-layer-btn0').off('click.prPdBind').on('click.prPdBind', function (e) {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                var $v = $('#js-pd-node-pick-table').next('.layui-table-view');
+                                var $activeRow = $v.find('tr.pr-row-active');
+                                if ($activeRow.length === 0) {
+                                    layer.msg('请先选择一个节点', { icon: 2 });
+                                    return false;
+                                }
+                                var rowIdx = parseInt($activeRow.data('index'), 10);
+                                var node = isNaN(rowIdx) ? null : nodes[rowIdx];
+                                if (!node) {
+                                    layer.msg('节点数据已失效, 请重试', { icon: 2 });
+                                    return false;
+                                }
+                                layer.close(index);
+                                // 调 batch-save
+                                setTimeout(function () {
+                                    spUtil.ajax({
+                                        url: '${request.contextPath}/technology/process-route/batch-save',
+                                        type: 'POST',
+                                        data: {
+                                            bomId: currentBom.id,
+                                            bomNodeId: node.id,
+                                            processIds: processIds.join(',')
+                                        },
+                                        success: function (r) {
+                                            if (r.code === 0) {
+                                                layer.msg('已为节点 [' + (node.nodeCode || '--') + '] 绑定 ' + processIds.length + ' 道工序', { icon: 1, time: 1000 });
+                                                loadRoutes();
+                                                // 清空勾选
+                                                $('#js-pd-table').next('.layui-table-view').find('.pr-my-cb.pr-cb-on').removeClass('pr-cb-on');
+                                                $('#js-pd-table').next('.layui-table-view').find('tr.pr-row-active').removeClass('pr-row-active');
+                                                updatePdAddBtnCount();
+                                            } else {
+                                                layer.msg(r.msg || '保存失败', { icon: 2 });
+                                            }
+                                        }
+                                    });
+                                }, 100);
+                                return false;
+                            });
+                        }
+                    });
+                }
+            });
+        }
 
         // Init
         loadBomList();

@@ -46,7 +46,7 @@
                 <a href="javascript:;" data-clear="清理" class="splayui-clear"><i class="fa fa-trash-o"></i></a>
             </li>
             <li class="layui-nav-item splayui-setting">
-                <a href="javascript:;">admin</a>
+                <a href="javascript:;" id="js-current-user-name">admin</a>
                 <dl class="layui-nav-child">
                     <dd>
                         <a href="javascript:;" data-iframe-tab="page/user-setting.html" data-title="基本资料"
@@ -56,8 +56,30 @@
                         <a href="javascript:;" data-iframe-tab="page/user-password.html" data-title="修改密码"
                            data-icon="fa fa-gears">修改密码</a>
                     </dd>
+                </dl>
+            </li>
+
+            <!-- 重新登录 / 切换用户 / 退出登录 - 独立的"页面操作"下拉, 显眼 -->
+            <li class="layui-nav-item js-session-actions">
+                <a href="javascript:;"><i class="fa fa-gear"></i> 页面操作</a>
+                <dl class="layui-nav-child">
                     <dd>
-                        <a class="login-out" href="${request.contextPath}/login-ui">退出登录</a>
+                        <!-- 行内 onclick 调全局函数, 不依赖 jQuery 事件委托, 不会被 layui nav-child 收起关闭吞掉 -->
+                        <a href="javascript:void(0);" onclick="return pbRelogin(this, event);">
+                            <i class="fa fa-refresh"></i>&nbsp;重新登录
+                            <span style="font-size:10px;color:#a8b2c0;margin-left:4px;">保留现场</span>
+                        </a>
+                    </dd>
+                    <dd>
+                        <a href="javascript:void(0);" onclick="return pbSwitchUser(this, event);">
+                            <i class="fa fa-user-secret"></i>&nbsp;切换用户
+                            <span style="font-size:10px;color:#a8b2c0;margin-left:4px;">清现场</span>
+                        </a>
+                    </dd>
+                    <dd>
+                        <a href="javascript:void(0);" onclick="return pbLogout(this, event);">
+                            <i class="fa fa-sign-out"></i>&nbsp;退出登录
+                        </a>
                     </dd>
                 </dl>
             </li>
@@ -106,13 +128,134 @@
     </div>
 </div>
 <script>
-    layui.use(['element', 'layer', 'spLayui', 'form'], function () {
+    layui.use(['element', 'layer', 'spLayui', 'form', 'jquery'], function () {
         var element = layui.element,
             layer = layui.layer,
             spLayui = layui.spLayui,
-            form = layui.form;
+            form = layui.form,
+            $ = layui.jquery;
 
         spLayui.init('${request.contextPath}/admin/list/index/menu/tree');
+
+        // 拉取当前登录用户, 顶栏姓名替换掉硬编码的 "admin"
+        $.ajax({
+            type: 'GET',
+            url: '${request.contextPath}/admin/current-user',
+            success: function (res) {
+                if (res && res.code === 0 && res.data) {
+                    var name = (res.data.name || res.data.username || '用户');
+                    $('#js-current-user-name').text(name);
+                }
+            }
+        });
+
+        // ============================================================
+        // 顶栏"页面操作"按钮: 重新登录 / 切换用户 / 退出登录
+        // 用 **window 全局函数** 而不是 jQuery 委托:
+        //   1. 行内 onclick 直接调, 不依赖元素是否已渲染、是否被 layui nav-child 拦截
+        //   2. 全局函数能脱离 layui 上下文, 在任何子 iframe 里也能调
+        // 实现差异:
+        //   - 重新登录: 登出后保留 URL, 登录成功直接回到当前页
+        //   - 切换用户: 登出后清掉 URL, 必须重新导航 (强制换人)
+        //   - 退出登录: 登出, 行为同 Shiro logout filter
+        // ============================================================
+
+        // 全局: 取回保留的 URL (给 /login-ui 用), 清空 URL
+        window.pbSaveReturnUrl = function (url) {
+            try {
+                if (url) sessionStorage.setItem('pb_return_url', url);
+                else sessionStorage.removeItem('pb_return_url');
+            } catch (e) {}
+        };
+        window.pbClearReturnUrl = function () {
+            try { sessionStorage.removeItem('pb_return_url'); } catch (e) {}
+        };
+
+        // 全局: 真正执行登出跳转 (顶层窗口跳转, Shiro 的 /logout filter 会清理 session)
+        window.pbDoLogout = function () {
+            // 跳到 Shiro /logout → 它会清 session 并重定向到 /login-ui
+            window.top.location.href = '${request.contextPath}/logout';
+        };
+
+        // 3 个动作 (绑在 window, 给 onclick 调用)
+        window.pbRelogin = function (el, ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            var here = window.top.location.pathname + window.top.location.search + window.top.location.hash;
+            if (/\/login-ui/.test(here)) {
+                // 已经在登录页, 直接刷一下验证码就行, 不走 /logout
+                window.top.location.href = '${request.contextPath}/login-ui';
+                return false;
+            }
+            if (typeof layui !== 'undefined' && layui.layer) {
+                layui.layer.confirm(
+                    '<div style="padding:6px 0;">' +
+                    '<div style="font-size:14px;margin-bottom:8px;">确认要 <b style="color:#00d4ff">重新登录</b> 吗?</div>' +
+                    '<div style="color:#a8b2c0;font-size:12px;line-height:1.7;">' +
+                    '• 将清除当前会话<br>• 重新登录后 <b style="color:#00d4ff;">保留当前页面</b>, 不用重新导航' +
+                    '</div></div>',
+                    { title: '重新登录', icon: 3, btn: ['重新登录', '取消'] },
+                    function (idx) {
+                        layui.layer.close(idx);
+                        window.pbSaveReturnUrl(here);
+                        window.pbDoLogout();
+                    }
+                );
+            } else {
+                window.pbSaveReturnUrl(here);
+                window.pbDoLogout();
+            }
+            return false;
+        };
+
+        window.pbSwitchUser = function (el, ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            if (typeof layui !== 'undefined' && layui.layer) {
+                layui.layer.confirm(
+                    '<div style="padding:6px 0;">' +
+                    '<div style="font-size:14px;margin-bottom:8px;">确认要 <b style="color:#a78bfa">切换用户</b> 吗?</div>' +
+                    '<div style="color:#a8b2c0;font-size:12px;line-height:1.7;">' +
+                    '• 将清除当前会话<br>• 登录后 <b style="color:#a78bfa;">不会自动回到本页面</b>, 须重新选择模块' +
+                    '</div></div>',
+                    { title: '切换用户', icon: 3, btn: ['切换', '取消'] },
+                    function (idx) {
+                        layui.layer.close(idx);
+                        window.pbClearReturnUrl();  // 强制要求重新选账号
+                        window.pbDoLogout();
+                    }
+                );
+            } else {
+                window.pbClearReturnUrl();
+                window.pbDoLogout();
+            }
+            return false;
+        };
+
+        window.pbLogout = function (el, ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            if (typeof layui !== 'undefined' && layui.layer) {
+                layui.layer.confirm(
+                    '<div style="padding:6px 0;"><div style="font-size:14px;">确认要 <b style="color:#ef4444">退出登录</b> 吗?</div>' +
+                    '<div style="color:#a8b2c0;font-size:12px;line-height:1.7;">' +
+                    '• 将清除当前会话' +
+                    '</div></div>',
+                    { title: '退出登录', icon: 3, btn: ['退出', '取消'] },
+                    function (idx) {
+                        layui.layer.close(idx);
+                        var here = window.top.location.pathname + window.top.location.search + window.top.location.hash;
+                        window.pbSaveReturnUrl(here);
+                        window.pbDoLogout();
+                    }
+                );
+            } else {
+                var here = window.top.location.pathname + window.top.location.search + window.top.location.hash;
+                window.pbSaveReturnUrl(here);
+                window.pbDoLogout();
+            }
+            return false;
+        };
+
+        // 调试用: 在 Console 打印 3 个按钮的状态
+        try { console.log('[PB-Session] 3 个按钮已就绪'); } catch (e) {}
         /**
          * 搜索后重新绘制菜单
          */

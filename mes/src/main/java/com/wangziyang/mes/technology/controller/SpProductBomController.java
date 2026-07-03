@@ -6,9 +6,11 @@ import com.wangziyang.mes.common.BaseController;
 import com.wangziyang.mes.common.Result;
 import com.wangziyang.mes.common.util.TreeUtil;
 import com.wangziyang.mes.system.vo.TreeVO;
+import com.wangziyang.mes.technology.entity.SpProcessRoute;
 import com.wangziyang.mes.technology.entity.SpProductBom;
 import com.wangziyang.mes.technology.entity.SpProductBomNode;
 import com.wangziyang.mes.technology.request.SpProductBomReq;
+import com.wangziyang.mes.technology.service.ISpProcessRouteService;
 import com.wangziyang.mes.technology.service.ISpProductBomNodeService;
 import com.wangziyang.mes.technology.service.ISpProductBomService;
 import io.swagger.annotations.ApiOperation;
@@ -46,6 +48,9 @@ public class SpProductBomController extends BaseController {
 
     @Autowired
     private ISpProductBomNodeService iSpProductBomNodeService;
+
+    @Autowired
+    private ISpProcessRouteService iSpProcessRouteService;
 
     /**
      * 产品BOM 主页面 (左侧 BOM 列表 + 右侧 节点树)
@@ -179,27 +184,141 @@ public class SpProductBomController extends BaseController {
     }
 
     /**
-     * 节点新增/修改 (自动算 level)
+     * 工艺流程管理专用: 返回 BOM 全部节点 + 每个节点已绑定的工序数量
+     * 即便某个节点一行工序都没绑, 也会出现在列表里 (routeCount=0),
+     * 这样"流程管理"页面就能直接按节点做配置, 而不会因为没绑工序就空白
+     */
+    @ApiOperation("获取BOM节点汇总(含已绑工序数)")
+    @GetMapping("/node-summary-by-bom")
+    @ResponseBody
+    public Result nodeSummaryByBom(String bomId) {
+        if (StringUtils.isEmpty(bomId)) {
+            return Result.failure("bomId 不能为空");
+        }
+
+        // 1. 全部节点 (按层级 + 排序展示)
+        QueryWrapper<SpProductBomNode> nodeQw = new QueryWrapper<>();
+        nodeQw.eq("bom_id", bomId);
+        nodeQw.eq("is_deleted", "01");
+        nodeQw.orderByAsc("level", "sort_no", "create_time");
+        List<SpProductBomNode> nodes = iSpProductBomNodeService.list(nodeQw);
+
+        // 2. 全部工序路线 (软删除过滤), 用于统计每个节点的工序数
+        List<SpProcessRoute> routes;
+        try {
+            QueryWrapper<SpProcessRoute> routeQw = new QueryWrapper<>();
+            routeQw.eq("bom_id", bomId);
+            routeQw.eq("is_deleted", "01");
+            routes = iSpProcessRouteService.list(routeQw);
+        } catch (Exception e) {
+            // 即便 sp_process_route 表暂时不存在也不让流程管理页面报错
+            routes = java.util.Collections.emptyList();
+        }
+
+        // 3. 汇总: nodeId -> routeCount
+        java.util.Map<String, Long> routeCountByNode = new java.util.HashMap<>();
+        for (SpProcessRoute r : routes) {
+            if (r.getBomNodeId() == null || r.getBomNodeId().isEmpty()) continue;
+            Long prev = routeCountByNode.get(r.getBomNodeId());
+            routeCountByNode.put(r.getBomNodeId(), prev == null ? 1L : prev + 1L);
+        }
+
+        // 4. 拼装每个节点的展示字段
+        java.util.List<java.util.Map<String, Object>> items = new java.util.ArrayList<>();
+        for (SpProductBomNode n : nodes) {
+            java.util.Map<String, Object> item = new java.util.HashMap<>();
+            item.put("id", n.getId());
+            item.put("parentId", n.getParentId());
+            item.put("nodeCode", n.getNodeCode());
+            item.put("nodeDesc", n.getNodeDesc());
+            item.put("nodeType", n.getNodeType());
+            item.put("level", n.getLevel());
+            item.put("sortNo", n.getSortNo());
+            item.put("unit", n.getUnit());
+            item.put("quantity", n.getQuantity());
+            item.put("routeCount", routeCountByNode.getOrDefault(n.getId(), 0L));
+            items.add(item);
+        }
+        return Result.success(items);
+    }
+
+    /**
+     * 节点新增/修改 (自动算 level + sortNo + 校验父节点)
      */
     @ApiOperation("产品BOM节点新增/修改")
     @PostMapping("/node/add-or-update")
     @ResponseBody
     public Result addOrUpdateNode(SpProductBomNode node) {
-        if (StringUtils.isEmpty(node.getParentId()) || "0".equals(node.getParentId())) {
-            node.setLevel(0);
-        } else {
-            SpProductBomNode parent = iSpProductBomNodeService.getById(node.getParentId());
-            if (parent != null && parent.getLevel() != null) {
-                node.setLevel(parent.getLevel() + 1);
+        if (StringUtils.isEmpty(node.getBomId())) {
+            return Result.failure("bomId 不能为空");
+        }
+        // 校验所属 BOM 是否已定版, 已定版不可编辑
+        SpProductBom bom = iSpProductBomService.getById(node.getBomId());
+        if (bom == null) {
+            return Result.failure("产品 BOM 不存在");
+        }
+        if ("01".equals(bom.getFixedFlag())) {
+            return Result.failure("该产品 BOM 已定版, 不可编辑节点");
+        }
+
+        // 新增: 没有 id -> 自动算 level/sortNo
+        // 编辑: 有 id -> 不重新算 level (沿用原 level, 除非变更了 parentId)
+        if (StringUtils.isEmpty(node.getId())) {
+            // 取 parent: 空/0/缺省 都视为根节点
+            String pid = node.getParentId();
+            boolean isRoot = StringUtils.isEmpty(pid) || "0".equals(pid);
+
+            if (isRoot) {
+                node.setLevel(0);
+                node.setParentId("0");
             } else {
-                node.setLevel(1);
+                SpProductBomNode parent = iSpProductBomNodeService.getById(pid);
+                if (parent == null) {
+                    return Result.failure("父节点不存在, 无法新增子节点");
+                }
+                if (parent.getLevel() == null) {
+                    return Result.failure("父节点层级异常, 请联系管理员");
+                }
+                node.setLevel(parent.getLevel() + 1);
+            }
+
+            // 自动 sortNo: 当前父节点下子节点最大 sortNo + 10 (没有则 30)
+            QueryWrapper<SpProductBomNode> sortQw = new QueryWrapper<>();
+            sortQw.eq("bom_id", node.getBomId());
+            if (isRoot) {
+                sortQw.isNull("parent_id").or().eq("parent_id", "0");
+            } else {
+                sortQw.eq("parent_id", node.getParentId());
+            }
+            sortQw.orderByDesc("sort_no");
+            List<SpProductBomNode> siblings = iSpProductBomNodeService.list(sortQw);
+            int nextSortNo = 30;
+            if (!siblings.isEmpty() && siblings.get(0).getSortNo() != null) {
+                nextSortNo = siblings.get(0).getSortNo() + 10;
+            }
+            node.setSortNo(nextSortNo);
+        } else {
+            // 编辑: 不重算 level, 但如果前端传了 parentId 且与原值不同, 校验合法性并联动重算
+            SpProductBomNode existing = iSpProductBomNodeService.getById(node.getId());
+            if (existing == null) {
+                return Result.failure("节点不存在");
+            }
+            // 编辑不允许通过此接口修改 parentId (避免破坏树), 直接保留原 parent
+            node.setParentId(existing.getParentId());
+            node.setLevel(existing.getLevel());
+            if (node.getSortNo() == null) {
+                node.setSortNo(existing.getSortNo());
             }
         }
+
         if (node.getQuantity() == null) {
             node.setQuantity(new BigDecimal("1"));
         }
+        if (StringUtils.isEmpty(node.getDeleted())) {
+            node.setDeleted("01");
+        }
         iSpProductBomNodeService.saveOrUpdate(node);
-        return Result.success();
+        return Result.success(node.getId());
     }
 
     /**

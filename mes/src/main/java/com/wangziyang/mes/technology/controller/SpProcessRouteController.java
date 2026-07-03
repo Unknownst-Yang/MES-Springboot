@@ -155,6 +155,41 @@ public class SpProcessRouteController extends BaseController {
     }
 
     /**
+     * 一键清空某节点下所有工序路线 (软删除)
+     * 用于流程管理页面 "清空" 按钮
+     */
+    @ApiOperation("清空某节点的所有工艺路线")
+    @PostMapping("/clear-by-node")
+    @ResponseBody
+    @Transactional(rollbackFor = Exception.class)
+    public Result clearByNode(String bomId, String bomNodeId) {
+        if (StringUtils.isEmpty(bomId) || StringUtils.isEmpty(bomNodeId)) {
+            return Result.failure("bomId 和 bomNodeId 不能为空");
+        }
+        // BOM 定版校验
+        SpProductBom bom = iSpProductBomService.getById(bomId);
+        if (bom == null) return Result.failure("BOM 不存在");
+        if ("01".equals(bom.getFixedFlag())) {
+            return Result.failure("该产品BOM 已定版, 不可清空工艺路线");
+        }
+        // 软删除该节点下 is_deleted='01' 的所有路线
+        QueryWrapper<SpProcessRoute> qw = new QueryWrapper<>();
+        qw.eq("bom_id", bomId);
+        qw.eq("bom_node_id", bomNodeId);
+        qw.eq("is_deleted", "01");
+        List<SpProcessRoute> list = iSpProcessRouteService.list(qw);
+        int n = 0;
+        for (SpProcessRoute r : list) {
+            SpProcessRoute upd = new SpProcessRoute();
+            upd.setId(r.getId());
+            upd.setDeleted("00");
+            iSpProcessRouteService.updateById(upd);
+            n++;
+        }
+        return Result.success(n);
+    }
+
+    /**
      * 锁定产品工艺规划 (整树一起锁定)
      * 步骤七: 锁定后无法再对该产品工艺及其工序进行新增/编辑/删除操作
      */
